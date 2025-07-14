@@ -1,0 +1,13 @@
+langchain
+langchain-google-genai
+google-generativeai
+feedparser
+langgraph
+langchain-core
+pydantic
+langgraph-cli
+langgraph-api
+langchain-community
+langchain-openai
+langchain-anthropic
+ python-dateutil
