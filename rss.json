@@ -1,0 +1,763 @@
+{
+  "国际新闻": [
+    {
+      "name": "The Guardian - World News",
+      "link": "https://www.theguardian.com/world/rss"
+    },
+    {
+      "name": "Euronews",
+      "link": "https://www.euronews.com/rss"
+    },
+    {
+      "name": "Al Jazeera",
+      "link": "https://www.aljazeera.com/xml/rss/all.xml"
+    },
+    {
+      "name": "TIME",
+      "link": "https://time.com/feed/"
+    },
+    {
+      "name": "BBC News - World",
+      "link": "http://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    {
+      "name": "South China Morning Post",
+      "link": "https://www.scmp.com/rss/91/feed"
+    },
+    {
+      "name": "UN News - Global",
+      "link": "https://news.un.org/feed/subscribe/en/news/all/rss.xml"
+    },
+    {
+      "name": "The Globe and Mail - World",
+      "link": "https://www.theglobeandmail.com/arc/outboundfeeds/rss/category/world/"
+    },
+    {
+      "name": "UPI - Top News",
+      "link": "https://www.upi.com/rss/news/top_news.rss"
+    },
+    {
+      "name": "Foreign Policy",
+      "link": "https://www.foreignpolicy.com/feed"
+    },
+    {
+      "name": "The Diplomat",
+      "link": "https://thediplomat.com/feed/"
+    },
+    {
+      "name": "Bangkok Post",
+      "link": "https://www.bangkokpost.com/rss/data/most-recent.xml"
+    },
+    {
+      "name": "The Hindu - International",
+      "link": "https://www.thehindu.com/news/international/feeder/default.rss"
+    },
+    {
+      "name": "The Times of India",
+      "link": "https://timesofindia.indiatimes.com/rssfeedstopstories.cms"
+    },
+    {
+      "name": "BBC News - Asia",
+      "link": "http://feeds.bbci.co.uk/news/world/asia/rss.xml"
+    },
+    {
+      "name": "South China Morning Post",
+      "link": "https://www.scmp.com/rss/91/feed"
+    },
+    {
+      "name": "The Korea Times",
+      "link": "https://www.koreatimes.co.kr/www/rss/rss.xml"
+    },
+    {
+      "name": "Channel NewsAsia - Asia",
+      "link": "https://www.channelnewsasia.com/rssfeeds/8395986"
+    },
+    {
+      "name": "The Guardian - Europe",
+      "link": "https://www.theguardian.com/world/europe-news/rss"
+    },
+    {
+      "name": "Euronews - My Europe",
+      "link": "https://www.euronews.com/rss?format=mrss&level=vertical&name=my-europe"
+    },
+    {
+      "name": "POLITICO Europe",
+      "link": "https://www.politico.eu/feed/"
+    },
+    {
+      "name": "Euractiv",
+      "link": "https://www.euractiv.com/feed/"
+    },
+    {
+      "name": "BBC News - Europe",
+      "link": "http://feeds.bbci.co.uk/news/world/europe/rss.xml"
+    },
+    {
+      "name": "EUobserver",
+      "link": "https://euobserver.com/rss"
+    },
+    {
+      "name": "Financial Times - Europe",
+      "link": "https://www.ft.com/europe?format=rss"
+    },
+    {
+      "name": "Der Spiegel International",
+      "link": "https://www.spiegel.de/international/index.rss"
+    },
+    {
+      "name": "The Irish Times",
+      "link": "https://www.irishtimes.com/cmlink/news-1.1319192"
+    },
+    {
+      "name": "Centre for European Reform",
+      "link": "https://www.cer.eu/rss.xml"
+    },
+    {
+      "name": "Visegrád Insight",
+      "link": "https://visegradinsight.eu/feed/"
+    },
+    {
+      "name": "Balkan Insight",
+      "link": "https://balkaninsight.com/feed/"
+    },
+    {
+      "name": "Kyiv Post",
+      "link": "https://www.kyivpost.com/feed"
+    },
+    {
+      "name": "Arab News",
+      "link": "https://www.arabnews.com/rss.xml"
+    },
+    {
+      "name": "BBC News - Middle East",
+      "link": "http://feeds.bbci.co.uk/news/world/middle_east/rss.xml"
+    },
+    {
+      "name": "Al-Monitor",
+      "link": "https://www.al-monitor.com/rss"
+    },
+    {
+      "name": "Middle East Eye",
+      "link": "https://www.middleeasteye.net/rss"
+    },
+    {
+      "name": "BICOM - Britain Israel Communications and Research Centre",
+      "link": "https://www.bicom.org.uk/feed/"
+    },
+    {
+      "name": "Gulf News",
+      "link": "https://gulfnews.com/feed"
+    },
+    {
+      "name": "Foreign Policy",
+      "link": "https://foreignpolicy.com/feed/"
+    },
+    {
+      "name": "International Crisis Group",
+      "link": "https://www.crisisgroup.org/rss"
+    },
+    {
+      "name": "Lowy Institute - The Interpreter",
+      "link": "https://www.lowyinstitute.org/the-interpreter/rss.xml"
+    },
+    {
+      "name": "Atlantic Council",
+      "link": "https://www.atlanticcouncil.org/feed/"
+    },
+    {
+      "name": "E-International Relations",
+      "link": "https://www.e-ir.info/feed/"
+    },
+    {
+      "name": "Hudson Institute",
+      "link": "https://www.hudson.org/rss.xml"
+    }
+  ],
+  "国防": [
+    {
+      "name": "Air & Space Forces Magazine",
+      "link": "https://www.airandspaceforces.com/feed/"
+    },
+    {
+      "name": "C4ISRNet",
+      "link": "https://www.c4isrnet.com/arc/outboundfeeds/rss/?outputType=xml"
+    },
+    {
+      "name": "DVIDS - News",
+      "link": "https://www.dvidshub.net/rss/news"
+    },
+    {
+      "name": "Breaking Defense",
+      "link": "https://breakingdefense.com/feed/"
+    },
+    {
+      "name": "Overt Defense",
+      "link": "https://www.overtdefense.com/feed/"
+    },
+    {
+      "name": "Defense News",
+      "link": "https://www.defensenews.com/arc/outboundfeeds/rss/?outputType=xml"
+    },
+    {
+      "name": "War on the Rocks",
+      "link": "https://warontherocks.com/feed/"
+    },
+    {
+      "name": "The Defense Post",
+      "link": "https://www.thedefensepost.com/feed/"
+    },
+    {
+      "name": "Homeland Security Today",
+      "link": "https://www.hstoday.us/feed/"
+    },
+    {
+      "name": "Just Security",
+      "link": "https://www.justsecurity.org/feed/"
+    },
+    {
+      "name": "emptywheel",
+      "link": "https://www.emptywheel.net/feed/"
+    },
+    {
+      "name": "The Cipher Brief",
+      "link": "https://www.thecipherbrief.com/feed"
+    }
+  ],
+  "太空探索": [
+    {
+      "name": "NASA Commercial Crew Program (SpaceX)",
+      "link": "https://blogs.nasa.gov/spacex/feed/"
+    },
+    {
+      "name": "Phys.org - Space",
+      "link": "https://phys.org/rss-feed/space-news/"
+    },
+    {
+      "name": "Air & Space Forces Magazine - Space",
+      "link": "https://www.airandspaceforces.com/category/space/feed/"
+    },
+    {
+      "name": "AmericaSpace",
+      "link": "https://www.americaspace.com/feed/"
+    },
+    {
+      "name": "The Planetary Society",
+      "link": "https://www.planetary.org/rss/news.xml"
+    },
+    {
+      "name": "NASA - Breaking News",
+      "link": "https://www.nasa.gov/rss/dyn/breaking_news.rss"
+    },
+    {
+      "name": "Astronomy Now",
+      "link": "https://astronomynow.com/feed/"
+    },
+    {
+      "name": "Space.com",
+      "link": "https://www.space.com/feeds/all"
+    },
+    {
+      "name": "Ars Technica - Science",
+      "link": "https://arstechnica.com/science/feed/"
+    },
+    {
+      "name": "Spaceflight Now",
+      "link": "https://www.spaceflightnow.com/feed/"
+    },
+    {
+      "name": "SpaceNews",
+      "link": "https://spacenews.com/feed/"
+    },
+    {
+      "name": "Universe Today",
+      "link": "https://www.universetoday.com/feed/"
+    }
+  ],
+  "健康与医疗": [
+    {
+      "name": "Medical Xpress",
+      "link": "https://medicalxpress.com/rss-feed/"
+    },
+    {
+      "name": "STAT News",
+      "link": "https://www.statnews.com/feed/"
+    },
+    {
+      "name": "ScienceDaily - Health & Medicine",
+      "link": "https://www.sciencedaily.com/rss/health_medicine.xml"
+    },
+    {
+      "name": "Becker's Hospital Review",
+      "link": "https://www.beckershospitalreview.com/feed"
+    },
+    {
+      "name": "Kaiser Health News (KHN)",
+      "link": "https://khn.org/feed/"
+    }
+  ],
+  "游戏": [
+    {
+      "name": "Kotaku",
+      "link": "https://kotaku.com/rss"
+    },
+    {
+      "name": "Polygon",
+      "link": "https://www.polygon.com/rss/index.xml"
+    },
+    {
+      "name": "GameSpot",
+      "link": "https://www.gamespot.com/feeds/news/"
+    },
+    {
+      "name": "Destructoid",
+      "link": "https://www.destructoid.com/feed/"
+    },
+    {
+      "name": "Game Informer",
+      "link": "https://www.gameinformer.com/news.xml"
+    },
+    {
+      "name": "PC Gamer",
+      "link": "https://www.pcgamer.com/rss/"
+    },
+    {
+      "name": "Eurogamer",
+      "link": "https://www.eurogamer.net/?format=rss"
+    },
+    {
+      "name": "Game Developer",
+      "link": "https://www.gamedeveloper.com/rss.xml"
+    },
+    {
+      "name": "Pure Xbox",
+      "link": "https://www.purexbox.com/feeds/news"
+    },
+    {
+      "name": "Siliconera",
+      "link": "https://www.siliconera.com/feed/"
+    },
+    {
+      "name": "Gematsu",
+      "link": "https://www.gematsu.com/feed"
+    },
+    {
+      "name": "Pocket Gamer",
+      "link": "https://www.pocketgamer.com/rss/"
+    },
+    {
+      "name": "Push Square",
+      "link": "https://www.pushsquare.com/feeds/news"
+    },
+    {
+      "name": "Xbox Wire",
+      "link": "https://news.xbox.com/feed"
+    },
+    {
+      "name": "PlayStation.Blog",
+      "link": "https://blog.playstation.com/feed/"
+    },
+    {
+      "name": "Nintendo Life",
+      "link": "https://nintendolife.com/feeds/news"
+    },
+    {
+      "name": "TouchArcade",
+      "link": "https://www.toucharcade.com/feed/"
+    }
+  ],
+  "图书与文学": [
+    {
+      "name": "The Guardian - Books",
+      "link": "https://www.theguardian.com/books/rss"
+    },
+    {
+      "name": "Electric Literature",
+      "link": "https://electricliterature.com/feed/"
+    },
+    {
+      "name": "Public Books",
+      "link": "https://www.publicbooks.org/feed/"
+    },
+    {
+      "name": "The New York Review of Books",
+      "link": "https://www.nybooks.com/feed"
+    },
+    {
+      "name": "Book Riot",
+      "link": "https://bookriot.com/feed/"
+    },
+    {
+      "name": "World Literature Today",
+      "link": "https://www.worldliteraturetoday.org/rss.xml"
+    },
+    {
+      "name": "Literary Hub",
+      "link": "https://lithub.com/feed/"
+    },
+    {
+      "name": "NPR - Books",
+      "link": "https://www.npr.org/rss/rss.php?id=1032"
+    },
+    {
+      "name": "The Millions",
+      "link": "https://www.themillions.com/feed"
+    }
+  ],
+  "电影": [
+    {
+      "name": "The Hollywood Reporter - Movies",
+      "link": "https://www.hollywoodreporter.com/c/movie/feed/"
+    },
+    {
+      "name": "IndieWire",
+      "link": "https://www.indiewire.com/feed/"
+    },
+    {
+      "name": "RogerEbert.com",
+      "link": "https://www.rogerebert.com/feed"
+    },
+    {
+      "name": "Variety",
+      "link": "https://www.variety.com/feed/"
+    },
+    {
+      "name": "Screen Rant",
+      "link": "https://screenrant.com/feed/"
+    },
+    {
+      "name": "TheWrap",
+      "link": "https://www.thewrap.com/feed/"
+    },
+    {
+      "name": "/Film",
+      "link": "https://www.slashfilm.com/feed/"
+    },
+    {
+      "name": "FirstShowing.net",
+      "link": "https://www.firstshowing.net/feed/"
+    },
+    {
+      "name": "ComingSoon.net",
+      "link": "https://www.comingsoon.net/feed"
+    },
+    {
+      "name": "Dark Horizons",
+      "link": "https://www.darkhorizons.com/feed/"
+    }
+  ],
+
+  "科技 (General)": [
+    {
+      "name": "Ars Technica",
+      "link": "https://arstechnica.com/feed/"
+    },
+    {
+      "name": "TechCrunch",
+      "link": "https://techcrunch.com/feed/"
+    },
+    {
+      "name": "MIT Technology Review",
+      "link": "https://www.technologyreview.com/feed/"
+    },
+    {
+      "name": "CNET News",
+      "link": "https://www.cnet.com/rss/news/"
+    },
+    {
+      "name": "BBC News - Technology",
+      "link": "http://feeds.bbci.co.uk/news/technology/rss.xml"
+    },
+    {
+      "name": "WIRED",
+      "link": "https://www.wired.com/feed/rss"
+    },
+    {
+      "name": "The Verge",
+      "link": "https://www.theverge.com/rss/index.xml"
+    },
+    {
+      "name": "Hacker News",
+      "link": "https://news.ycombinator.com/rss"
+    },
+    {
+      "name": "Tech Xplore",
+      "link": "https://techxplore.com/rss-feed/"
+    },
+    {
+      "name": "The Next Web",
+      "link": "https://thenextweb.com/feed"
+    },
+    {
+      "name": "VentureBeat",
+      "link": "https://venturebeat.com/feed/"
+    },
+    {
+      "name": "Fast Company - Technology",
+      "link": "https://www.fastcompany.com/technology/rss"
+    },
+    {
+      "name": "TechRadar",
+      "link": "https://www.techradar.com/rss"
+    },
+    {
+      "name": "Gizmodo",
+      "link": "https://gizmodo.com/rss"
+    },
+    {
+      "name": "InfoWorld",
+      "link": "https://www.infoworld.com/feed"
+    },
+    {
+      "name": "Computerworld",
+      "link": "https://www.computerworld.com/feed"
+    },
+    {
+      "name": "Engadget",
+      "link": "https://www.engadget.com/rss.xml"
+    }
+  ],
+  "教育": [
+    {
+      "name": "The Hechinger Report",
+      "link": "https://hechingerreport.org/feed/"
+    },
+    {
+      "name": "TeachThought",
+      "link": "https://www.teachthought.com/feed/"
+    },
+    {
+      "name": "eSchool News",
+      "link": "https://www.eschoolnews.com/feed/"
+    },
+    {
+      "name": "Free Technology for Teachers",
+      "link": "https://www.freetech4teachers.com/feeds/posts/default"
+    },
+    {
+      "name": "Dangerously Irrelevant",
+      "link": "https://dangerouslyirrelevant.org/feed"
+    },
+    {
+      "name": "Cult of Pedagogy",
+      "link": "https://www.cultofpedagogy.com/feed/"
+    },
+    {
+      "name": "Education Dive",
+      "link": "https://www.educationdive.com/feeds/news/"
+    },
+    {
+      "name": "Larry Ferlazzo's Websites of the Day",
+      "link": "https://larryferlazzo.edublogs.org/feed/"
+    }
+  ],
+  "美国政治": [
+    {
+      "name": "The Guardian - US Politics",
+      "link": "https://www.theguardian.com/us-news/us-politics/rss"
+    },
+    {
+      "name": "CNBC - US Politics",
+      "link": "https://www.cnbc.com/id/10000113/device/rss/rss.html"
+    },
+    {
+      "name": "PBS NewsHour - Politics",
+      "link": "https://www.pbs.org/newshour/feeds/rss/politics"
+    },
+    {
+      "name": "CBS News - Politics",
+      "link": "https://www.cbsnews.com/latest/rss/politics"
+    },
+    {
+      "name": "U.S. Department of State - Press Releases",
+      "link": "https://www.state.gov/rss-feed/press-releases/feed/"
+    },
+    {
+      "name": "Los Angeles Times - Politics",
+      "link": "https://www.latimes.com/politics/rss2.0.xml"
+    },
+    {
+      "name": "Fox News - Politics",
+      "link": "http://feeds.foxnews.com/foxnews/politics"
+    },
+    {
+      "name": "The Hill",
+      "link": "https://thehill.com/rss/syndicator/19110"
+    }
+  ],
+  "人工智能 (AI)": [
+    {
+      "name": "VentureBeat - AI",
+      "link": "https://venturebeat.com/category/ai/feed/"
+    },
+    {
+      "name": "ScienceDaily - AI",
+      "link": "https://www.sciencedaily.com/rss/computers_math/artificial_intelligence.xml"
+    },
+    {
+      "name": "TechCrunch - AI",
+      "link": "https://techcrunch.com/category/artificial-intelligence/feed/"
+    },
+    {
+      "name": "NVIDIA - Deep Learning",
+      "link": "https://blogs.nvidia.com/blog/category/deep-learning/feed/"
+    },
+    {
+      "name": "OpenAI Blog",
+      "link": "https://openai.com/blog/rss.xml"
+    },
+    {
+      "name": "Towards Data Science",
+      "link": "https://towardsdatascience.com/feed"
+    },
+    {
+      "name": "DeepMind Blog",
+      "link": "https://www.deepmind.com/blog/rss.xml"
+    },
+    {
+      "name": "Analytics Vidhya",
+      "link": "https://www.analyticsvidhya.com/feed/"
+    },
+    {
+      "name": "ArXiv - Artificial Intelligence",
+      "link": "http://arxiv.org/rss/cs.AI"
+    }
+  ],
+  "股票市场与投资": [
+    {
+      "name": "CNBC - Top News",
+      "link": "https://www.cnbc.com/id/100003114/device/rss/rss.html"
+    },
+    {
+      "name": "Investing.com - News",
+      "link": "https://www.investing.com/rss/news.rss"
+    },
+    {
+      "name": "Financial Times - Markets",
+      "link": "https://www.ft.com/markets?format=rss"
+    },
+    {
+      "name": "Stock Gumshoe",
+      "link": "https://www.stockgumshoe.com/feed/"
+    },
+    {
+      "name": "Benzinga",
+      "link": "https://www.benzinga.com/feed"
+    },
+    {
+      "name": "GuruFocus",
+      "link": "https://www.gurufocus.com/rss.php"
+    }
+  ],
+
+  "汽车行业": [
+    {
+      "name": "Motor1.com",
+      "link": "https://www.motor1.com/rss/news/all/"
+    },
+    {
+      "name": "Car and Driver",
+      "link": "https://www.caranddriver.com/rss/all.xml/"
+    },
+    {
+      "name": "Autoweek",
+      "link": "https://www.autoweek.com/rss/all.xml/"
+    },
+    {
+      "name": "Electrek",
+      "link": "https://electrek.co/feed/"
+    },
+    {
+      "name": "InsideEVs",
+      "link": "https://insideevs.com/rss/articles/all/"
+    },
+    {
+      "name": "Just Auto",
+      "link": "https://www.just-auto.com/feed/"
+    },
+    {
+      "name": "Green Car Reports",
+      "link": "https://www.greencarreports.com/rss"
+    },
+    {
+      "name": "Kelley Blue Book (KBB)",
+      "link": "https://www.kbb.com/rss/"
+    },
+    {
+      "name": "The Drive",
+      "link": "https://www.thedrive.com/rss"
+    },
+    {
+      "name": "GoodCarBadCar",
+      "link": "https://www.goodcarbadcar.net/feed/"
+    },
+    {
+      "name": "Jalopnik",
+      "link": "https://jalopnik.com/rss"
+    }
+  ],
+  "法律、政策与法规": [
+    {
+      "name": "JURIST",
+      "link": "https://www.jurist.org/feed/"
+    },
+    {
+      "name": "SCOTUSblog",
+      "link": "https://www.scotusblog.com/feed/"
+    },
+    {
+      "name": "ABA Journal",
+      "link": "https://www.abajournal.com/rss/web_100_feed/"
+    },
+    {
+      "name": "Electronic Frontier Foundation (EFF)",
+      "link": "https://www.eff.org/rss/updates.xml"
+    }
+  ],
+ 
+  "科学 (General)": [
+    {
+      "name": "ScienceDaily",
+      "link": "https://www.sciencedaily.com/rss/top.xml"
+    },
+    {
+      "name": "Phys.org",
+      "link": "https://phys.org/rss-feed/"
+    },
+    {
+      "name": "Undark Magazine",
+      "link": "https://undark.org/feed/"
+    },
+    {
+      "name": "New Scientist",
+      "link": "https://www.newscientist.com/feed/home/"
+    },
+    {
+      "name": "Caltech News",
+      "link": "https://www.caltech.edu/about/news/rss"
+    },
+    {
+      "name": "Science Friday",
+      "link": "https://www.sciencefriday.com/feed/"
+    },
+    {
+      "name": "Nature",
+      "link": "https://www.nature.com/nature/rss/current"
+    },
+    {
+      "name": "Quanta Magazine",
+      "link": "https://www.quantamagazine.org/feed"
+    },
+    {
+      "name": "Science Magazine",
+      "link": "https://www.sciencemag.org/rss/news_current.xml"
+    },
+    {
+      "name": "PNAS",
+      "link": "https://www.pnas.org/rss/current.xml"
+    },
+    {
+      "name": "Discover Magazine",
+      "link": "https://www.discovermagazine.com/rss/all"
+    }
+  ]
+}

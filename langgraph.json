@@ -1,0 +1,9 @@
+{
+  "dockerfile_lines": [],
+  "graphs": {
+    "digital_human_news": "./langgraph_digital_human_workflow.py:DigitalHumanNewsWorkflow"
+  },
+  "python_version": "3.10",
+  "env": "./.env",
+  "dependencies": ["."]
+} 
