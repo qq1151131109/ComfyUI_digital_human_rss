@@ -1,0 +1,477 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+import json
+import time
+from datetime import datetime
+from typing import Dict, List, Optional, Any
+import urllib.request
+import feedparser
+from langchain_core.messages import HumanMessage
+from langgraph.graph import StateGraph, END
+from pydantic import BaseModel, Field
+from dateutil import parser as date_parser
+from datetime import datetime, timedelta
+from core.prompt.prompt_template import get_broadcast_script_prompt, get_news_summary_prompt
+from core.logger.logger_config import get_logger
+from core.workflow.quota_retry_manager import QuotaAwareWorkflow
+from core.utils.utils import safe_json_parse, clean_text_content
+import asyncio
+
+logger = get_logger("digital_human_workflow")
+
+# Define workflow state
+class WorkflowState(BaseModel):
+    """Workflow state"""
+    rss_url: str = "https://www.theguardian.com/world/rss"
+    source_name: str = "The Guardian - World News"
+    raw_xml: Optional[str] = None
+    news_list: Optional[List[Dict[str, str]]] = None
+    news_summary: Optional[str] = None
+    key_topics: Optional[List[str]] = None
+    sentiment_analysis: Optional[str] = None
+    broadcast_script: Optional[str] = None
+    final_output: Optional[Dict[str, Any]] = None
+    error: Optional[str] = None
+    lang_check_attempts: Optional[int] = 0
+
+
+# Define output data structure
+class NewsBroadcastOutput(BaseModel):
+    broadcast_title: str = Field(description="Broadcast title")
+    full_broadcast_text: str = Field(description="Complete broadcast script, including opening, multiple detailed news segments, and closing remarks")
+    broadcast_duration: str = Field(description="Estimated broadcast duration")
+    tone_style: str = Field(description="Broadcast style and tone")
+    target_audience: str = Field(description="Target audience")
+    generated_at: str = Field(description="Generation time")
+
+
+class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
+    """Enhanced digital human news broadcast workflow"""
+    
+    def __init__(self, language: str = "English", retry_config: str = "default"):
+        """
+        Initialize enhanced workflow
+        
+        Args:
+            language: Target language
+            retry_config: Retry configuration name
+        """
+        super().__init__(language, retry_config)
+        logger.info(f"Initialize enhanced workflow - Language: {language}, Retry config: {retry_config}")
+    
+    def fetch_rss_data(self, state: WorkflowState) -> WorkflowState:
+        """Fetch RSS data"""
+        try:
+            logger.info(f"Fetching RSS data: {state.rss_url}")
+            headers = {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+            }
+            
+            for attempt in range(self.max_retries):
+                try:
+                    request = urllib.request.Request(state.rss_url, headers=headers)
+                    with urllib.request.urlopen(request, timeout=self.http_timeout) as response:
+                        content = response.read().decode('utf-8')
+                        if response.status == 200:
+                            state.raw_xml = content
+                            return state
+                        else:
+                            logger.error(f"Request failed, status code: {response.status}")
+                except Exception as e:
+                    if attempt < self.max_retries - 1:
+                        time.sleep(2)
+            
+            state.error = "Failed to fetch RSS data"
+            return state
+        except Exception as e:
+            state.error = f"Exception occurred while fetching RSS data: {e}"
+            return state
+    
+    def parse_news_content(self, state: WorkflowState) -> WorkflowState:
+        """Parse news content"""
+        try:
+            if not state.raw_xml:
+                state.error = "No RSS data"
+                return state
+            
+            logger.info("Parsing news content")
+            feed = feedparser.parse(state.raw_xml)
+            news_list = []
+            
+            for entry in feed.entries[:self.top_news_count]:
+                content_value = ""
+                if entry.get("content"):
+                    content_list = entry.get("content")
+                    if content_list and len(content_list) > 0 and content_list[0] is not None:
+                        content_value = content_list[0].get("value", "")
+                
+                cleaned_title = clean_text_content(str(entry.get("title", "")))
+                cleaned_summary = clean_text_content(str(entry.get("summary", "")))
+                cleaned_content = clean_text_content(str(content_value))
+                
+                news = {
+                    "title": cleaned_title,
+                    "link": entry.get("link", ""),
+                    "published": entry.get("published", ""),
+                    "summary": cleaned_summary,
+                    "content": cleaned_content
+                }
+                news_list.append(news)
+            
+            state.news_list = news_list
+            return state
+        except Exception as e:
+            state.error = f"Failed to parse news: {e}"
+            return state
+    
+    def check_news_freshness(self, state: WorkflowState) -> WorkflowState:
+        """Check news freshness"""
+        if not state.news_list:
+            state.error = "No available news data"
+            return state
+        
+        now = datetime.now()
+        fresh_news = []
+        
+        for news in state.news_list:
+            pub_str = news.get("published", "")
+            try:
+                pub_time = date_parser.parse(pub_str)
+                if (now - pub_time) <= timedelta(days=2):
+                    fresh_news.append(news)
+            except Exception:
+                # If parsing fails, do not filter
+                fresh_news.append(news)
+        
+        if not fresh_news:
+            state.error = "All news are older than 2 days, workflow terminated"
+            return state
+        
+        state.news_list = fresh_news
+        return state
+    
+    def analyze_news_summary(self, state: WorkflowState) -> WorkflowState:
+        """Analyze news summary"""
+        try:
+            if not state.news_list:
+                state.error = "No news data"
+                return state
+            
+            logger.info("Analyzing news summary")
+            analysis_prompt = get_news_summary_prompt(state.source_name, state.news_list)
+            
+            # Use safe LLM call
+            response = self.safe_llm_call(
+                [HumanMessage(content=analysis_prompt)],
+                "News summary analysis"
+            )
+            
+            if response is None:
+                state.error = "LLM call failed, all retries failed"
+                return state
+            
+            result = safe_json_parse(str(response.content))
+            state.news_summary = result.get("summary", "")
+            state.key_topics = result.get("key_topics", [])
+            state.sentiment_analysis = result.get("sentiment", "")
+            
+            return state
+        except Exception as e:
+            state.error = f"News summary analysis failed: {e}"
+            logger.error(state.error)
+            return state
+    
+    def generate_broadcast_script(self, state: WorkflowState) -> WorkflowState:
+        """Generate broadcast script"""
+        if not state.news_list or not state.news_summary:
+            state.error = "Missing news data or summary"
+            return state
+        
+        logger.info("Generating broadcast script")
+        key_topics = state.key_topics or []
+        sentiment = state.sentiment_analysis or "neutral"
+        news_data = state.news_list[:self.top_news_count] if state.news_list else []
+        now_iso = datetime.now().isoformat()
+        
+        script_prompt = get_broadcast_script_prompt(
+            state.source_name, 
+            state.news_summary, 
+            key_topics, 
+            sentiment, 
+            json.dumps(news_data, ensure_ascii=False, indent=2), 
+            now_iso
+        )
+        
+        try:
+            # Use safe LLM call
+            response = self.safe_llm_call(
+                [HumanMessage(content=script_prompt)],
+                "Broadcast script generation"
+            )
+            
+            if response is None:
+                state.error = "LLM call failed, all retries failed"
+                return state
+            
+            result = safe_json_parse(str(response.content))
+            if not result:
+                logger.error("LLM returned empty content or incorrect format")
+                state.error = "Failed to generate broadcast script"
+                return state
+            
+            if isinstance(result.get("metadata"), str):
+                try:
+                    result["metadata"] = json.loads(result["metadata"])
+                except Exception as e:
+                    logger.error(f"Failed to convert metadata string to dict: {e}")
+                    state.error = f"Metadata field format error: {e}"
+                    return state
+            
+            try:
+                output = NewsBroadcastOutput(**result)
+            except Exception as e:
+                logger.error(f"Pydantic validation failed: {e}")
+                state.error = f"Pydantic validation failed: {e}"
+                return state
+            
+            state.final_output = output.model_dump()
+            return state
+        except Exception as e:
+            logger.error(f"LLM call exception: {e}")
+            state.error = f"Broadcast script generation exception: {e}"
+            return state
+    
+    def translate_script(self, state: WorkflowState) -> WorkflowState:
+        """Translate script"""
+        try:
+            if not state.final_output:
+                state.error = "No broadcast script to translate"
+                return state
+            
+            target_lang = self.language
+            
+            # Only translate if target language is not English
+            if target_lang not in ["English", "en", "en-US"]:
+                text_to_translate = state.final_output.get("full_broadcast_text", "")
+                if not text_to_translate:
+                    state.error = "No text to translate"
+                    return state
+                
+                prompt = f"Please translate the following content into {target_lang}, keeping the original meaning and style:\n\n{text_to_translate}"
+                
+                response = self.safe_llm_call(
+                    [HumanMessage(content=prompt)],
+                    "Script translation"
+                )
+                
+                if response is None:
+                    state.error = "Translation LLM call failed, all retries failed"
+                    return state
+                
+                translated = str(response.content).strip()
+                state.final_output["full_broadcast_text"] = translated
+            
+            return state
+        except Exception as e:
+            state.error = f"Translation failed: {e}"
+            return state
+    
+    def detect_language(self, state: WorkflowState) -> WorkflowState:
+        """Detect language"""
+        try:
+            if not state.final_output:
+                state.error = "No broadcast script to detect language"
+                return state
+            
+            text = state.final_output.get("full_broadcast_text", "")
+            if not text:
+                state.error = "No text to detect language"
+                return state
+            
+            target_lang = self.language
+            prompt = f"Please determine whether the following text is in {target_lang}. Answer only 'Yes' or 'No':\n\n{text}"
+            
+            response = self.safe_llm_call(
+                [HumanMessage(content=prompt)],
+                "Language detection"
+            )
+            
+            if response is None:
+                state.error = "Language detection LLM call failed, all retries failed"
+                return state
+            
+            answer = str(response.content).strip()
+            
+            # Record attempt count
+            if state.lang_check_attempts is None:
+                state.lang_check_attempts = 1
+            else:
+                state.lang_check_attempts += 1
+            
+            if answer == "Yes":
+                state.error = None  # Clear error
+                return state
+            else:
+                if state.lang_check_attempts >= 3:
+                    state.error = f"Script language detection failed, tried 3 times and still not {target_lang}"
+                    return state
+                else:
+                    state.error = "lang_not_match"  # Mark for retry
+                    return state
+        except Exception as e:
+            state.error = f"Language detection failed: {e}"
+            return state
+    
+    def format_final_output(self, state: WorkflowState) -> WorkflowState:
+        """Format final output"""
+        try:
+            if not state.final_output:
+                state.error = "No broadcast script"
+                return state
+            
+            output_with_metadata = {
+                **state.final_output,
+                "metadata": {
+                    "source_name": state.source_name,
+                    "rss_url": state.rss_url,
+                    "news_count": len(state.news_list) if state.news_list else 0,
+                    "generation_time": datetime.now().isoformat(),
+                    "workflow_version": "2.0",
+                    "retry_stats": self.get_retry_stats()
+                }
+            }
+            
+            state.final_output = output_with_metadata
+            return state
+        except Exception as e:
+            state.error = f"Output formatting failed: {e}"
+            return state
+    
+    def create_workflow(self):
+        """Create workflow graph"""
+        logger.info("Creating enhanced workflow graph")
+        
+        workflow = StateGraph(WorkflowState)
+        
+        # Add nodes
+        workflow.add_node("fetch_rss", self.fetch_rss_data)
+        workflow.add_node("parse_news", self.parse_news_content)
+        workflow.add_node("check_freshness", self.check_news_freshness)
+        workflow.add_node("analyze_summary", self.analyze_news_summary)
+        workflow.add_node("generate_script", self.generate_broadcast_script)
+        workflow.add_node("translate_script", self.translate_script)
+        workflow.add_node("detect_language", self.detect_language)
+        workflow.add_node("format_output", self.format_final_output)
+        
+        # Set entry point
+        workflow.set_entry_point("fetch_rss")
+        
+        # Add edges
+        workflow.add_edge("fetch_rss", "parse_news")
+        workflow.add_edge("parse_news", "check_freshness")
+        workflow.add_edge("check_freshness", "analyze_summary")
+        workflow.add_edge("analyze_summary", "generate_script")
+        workflow.add_edge("generate_script", "translate_script")
+        workflow.add_edge("translate_script", "detect_language")
+        
+        # Conditional edge
+        def lang_conditional(state):
+            if state.error is None:
+                return "ok"
+            elif state.error == "lang_not_match":
+                return "retry"
+            else:
+                return "fail"
+        
+        workflow.add_conditional_edges(
+            "detect_language",
+            lang_conditional,
+            {
+                "ok": "format_output",
+                "retry": "translate_script",
+                "fail": "format_output"
+            }
+        )
+        
+        workflow.add_edge("format_output", END)
+        
+        return workflow
+    
+    def create_workflow_instance(self):
+        """Create workflow instance"""
+        return self.create_workflow().compile()
+    
+    def run_workflow(self, rss_url: str, source_name: str) -> Dict[str, Any]:
+        """Run workflow"""
+        try:
+            logger.info(f"Start running enhanced workflow: {source_name}")
+            
+            app = self.create_workflow_instance()
+            initial_state = WorkflowState(
+                rss_url=rss_url,
+                source_name=source_name
+            )
+            
+            result = app.invoke(initial_state)
+            
+            if result.get("error"):
+                logger.error(f"Workflow failed: {result['error']}")
+                return {"error": result["error"]}
+            
+            final_output = result.get("final_output", {})
+            logger.info("Enhanced workflow completed")
+            
+            return final_output
+        except Exception as e:
+            logger.error(f"Workflow exception: {e}")
+            return {"error": str(e)}
+
+
+# Entry point for LangGraph Studio
+def app():
+    """LangGraph Studio entry point"""
+    return EnhancedDigitalHumanWorkflow().create_workflow_instance()
+
+graph = app() 
+
+async def run_digital_human_workflow_async(
+    rss_url: str,
+    source_name: str,
+    debug: bool = False,
+    max_retries: int = 3,
+):
+    """
+    异步运行数字人新闻播报工作流，只返回最终结构化输出。
+
+    Args:
+        rss_url: RSS 源地址
+        source_name: 新闻源名称
+        debug: 是否开启调试日志
+        max_retries: 最大重试次数
+
+    Returns:
+        dict: 最终结构化输出
+    """
+    if not rss_url or not source_name:
+        raise ValueError("rss_url 和 source_name 不能为空")
+
+    initial_state = WorkflowState(
+        rss_url=rss_url,
+        source_name=source_name,
+    )
+
+    last_output = None
+    async for s in graph.astream(input=initial_state, stream_mode="values"):
+        last_output = s  # 只保留最后一次输出
+
+    # 只返回最终结构化输出
+    return last_output
+
+if __name__ == "__main__":
+    result = asyncio.run(run_digital_human_workflow_async("https://www.euronews.com/rss", "Euronews"))
+    if result and result.get("error"):
+        print(f"Workflow failed: {result['error']}")
+    elif result:
+        print(result.get("final_output", {}))
+    else:
+        print("No result returned.")

@@ -1,5 +1,5 @@
 {
-  "国际新闻": [
+  "International News": [
     {
       "name": "The Guardian - World News",
       "link": "https://www.theguardian.com/world/rss"
@@ -173,7 +173,7 @@
       "link": "https://www.hudson.org/rss.xml"
     }
   ],
-  "国防": [
+  "Defense": [
     {
       "name": "Air & Space Forces Magazine",
       "link": "https://www.airandspaceforces.com/feed/"
@@ -223,7 +223,7 @@
       "link": "https://www.thecipherbrief.com/feed"
     }
   ],
-  "太空探索": [
+  "Space Exploration": [
     {
       "name": "NASA Commercial Crew Program (SpaceX)",
       "link": "https://blogs.nasa.gov/spacex/feed/"
@@ -273,7 +273,7 @@
       "link": "https://www.universetoday.com/feed/"
     }
   ],
-  "健康与医疗": [
+  "Health & Medicine": [
     {
       "name": "Medical Xpress",
       "link": "https://medicalxpress.com/rss-feed/"
@@ -295,7 +295,7 @@
       "link": "https://khn.org/feed/"
     }
   ],
-  "游戏": [
+  "Games": [
     {
       "name": "Kotaku",
       "link": "https://kotaku.com/rss"
@@ -365,7 +365,7 @@
       "link": "https://www.toucharcade.com/feed/"
     }
   ],
-  "图书与文学": [
+  "Books & Literature": [
     {
       "name": "The Guardian - Books",
       "link": "https://www.theguardian.com/books/rss"
@@ -403,7 +403,7 @@
       "link": "https://www.themillions.com/feed"
     }
   ],
-  "电影": [
+  "Movies": [
     {
       "name": "The Hollywood Reporter - Movies",
       "link": "https://www.hollywoodreporter.com/c/movie/feed/"
@@ -445,8 +445,7 @@
       "link": "https://www.darkhorizons.com/feed/"
     }
   ],
-
-  "科技 (General)": [
+  "Technology (General)": [
     {
       "name": "Ars Technica",
       "link": "https://arstechnica.com/feed/"
@@ -516,7 +515,7 @@
       "link": "https://www.engadget.com/rss.xml"
     }
   ],
-  "教育": [
+  "Education": [
     {
       "name": "The Hechinger Report",
       "link": "https://hechingerreport.org/feed/"
@@ -550,7 +549,7 @@
       "link": "https://larryferlazzo.edublogs.org/feed/"
     }
   ],
-  "美国政治": [
+  "US Politics": [
     {
       "name": "The Guardian - US Politics",
       "link": "https://www.theguardian.com/us-news/us-politics/rss"
@@ -584,7 +583,7 @@
       "link": "https://thehill.com/rss/syndicator/19110"
     }
   ],
-  "人工智能 (AI)": [
+  "Artificial Intelligence (AI)": [
     {
       "name": "VentureBeat - AI",
       "link": "https://venturebeat.com/category/ai/feed/"
@@ -622,7 +621,7 @@
       "link": "http://arxiv.org/rss/cs.AI"
     }
   ],
-  "股票市场与投资": [
+  "Stock Market & Investment": [
     {
       "name": "CNBC - Top News",
       "link": "https://www.cnbc.com/id/100003114/device/rss/rss.html"
@@ -648,8 +647,7 @@
       "link": "https://www.gurufocus.com/rss.php"
     }
   ],
-
-  "汽车行业": [
+  "Automotive Industry": [
     {
       "name": "Motor1.com",
       "link": "https://www.motor1.com/rss/news/all/"
@@ -695,7 +693,7 @@
       "link": "https://jalopnik.com/rss"
     }
   ],
-  "法律、政策与法规": [
+  "Law, Policy & Regulation": [
     {
       "name": "JURIST",
       "link": "https://www.jurist.org/feed/"
@@ -713,8 +711,7 @@
       "link": "https://www.eff.org/rss/updates.xml"
     }
   ],
- 
-  "科学 (General)": [
+  "Science (General)": [
     {
       "name": "ScienceDaily",
       "link": "https://www.sciencedaily.com/rss/top.xml"
