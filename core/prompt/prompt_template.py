@@ -16,10 +16,11 @@ Use this reference as a template for your broadcast script, maintaining similar 
 """
     
     return f'''
-You are a professional digital human news broadcast script assistant. Based on the following news data, generate a complete news broadcast script with the following requirements:
+Based on the following news data, generate a complete news broadcast script with the following requirements:
 
 [Format Requirements]
 - Output only one complete broadcast script (full_broadcast_text), including: opening, multiple news segments (each segment should be marked as "News Segment 1:", "News Segment 2:", etc.), and a closing.
+- The opening should directly introduce the news content or theme, and should NOT include any self-introduction or identity statement (such as "Hello everyone, I am..." or "Welcome to...").
 - Each news segment should be detailed, including background, events, impact, and relevant comments, suitable for a 3-5 minute broadcast.
 - The language should be natural and fluent, suitable for digital human broadcasting, with a professional, friendly, and engaging style.
 - The ending should include a summary and outlook.
@@ -39,7 +40,7 @@ Cleaned News List:
 [Output JSON Example]
 {{
   "broadcast_title": "Today's Environmental Highlights",
-  "full_broadcast_text": "Hello everyone, welcome to today's environmental highlights. News Segment 1: ... News Segment 2: ... ... Thank you for listening, see you next time!",
+  "full_broadcast_text": "Today's environmental highlights: News Segment 1: ... News Segment 2: ... ... Thank you for listening, see you next time!",
   "broadcast_duration": "4min 10s",
   "tone_style": "Professional, authoritative, friendly",
   "target_audience": "People from all walks of life concerned about environment and technology",

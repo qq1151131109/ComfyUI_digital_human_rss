@@ -2,12 +2,6 @@ from cgitb import text
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, Annotated
-import sys
-import os
-import asyncio
-
-# 保证可以导入 core 目录下的模块
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..')))
 from core.workflow.digital_human_workflow import run_digital_human_workflow_async
 
 router = APIRouter(prefix="/api/digital_human", tags=["digital_human"])
