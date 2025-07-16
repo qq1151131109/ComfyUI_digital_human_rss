@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 
 
 async def parse_and_save_rss_by_category_async(category: str, rss_json_path: str = "config/rss.json", 
-                                 base_dir: str = "rss_by_category", language: str = "English", 
+                                 base_dir: str = "rss_by_category", language: str = "Chinese", 
                                  retry_config: str = "default", workflow=None, max_concurrency: int = 2):
     """Parse RSS by category and save results (async version)"""
     with open(rss_json_path, 'r', encoding='utf-8') as f:
@@ -26,19 +26,17 @@ async def parse_and_save_rss_by_category_async(category: str, rss_json_path: str
         link = source.get("link", "")
         dir_path = os.path.join(base_dir, category, name)
         os.makedirs(dir_path, exist_ok=True)
-        result = await run_digital_human_workflow_async(link, name)
+        result = await run_digital_human_workflow_async(link, name, reference_script="", language=language)
         result_file = os.path.join(dir_path, f"broadcast_script_{name}.json")
-        if result and isinstance(result, dict) and not result.get("error"):
-            final_output = result.get("final_output", {})
-            if final_output:  # 只有有数据才保存
+        if result and isinstance(result, dict):
+            if result:  # 只有有数据才保存
                 with open(result_file, 'w', encoding='utf-8') as f:
-                    json.dump(final_output, f, ensure_ascii=False, indent=2)
+                    json.dump(result, f, ensure_ascii=False, indent=2)
                 print(f"Workflow output saved to: {result_file}")
             else:
                 print(f"No data to save for: {name}")
         else:
-            error_msg = result.get("error") if result else "Unknown error"
-            print(f"Generation failed: {name} - {error_msg}")
+            print(f"Generation failed: {name} - {result}")
 
     semaphore = asyncio.Semaphore(max_concurrency)  # Limit max concurrency to configurable value
 
@@ -77,18 +75,16 @@ async def batch_generate_and_save_scripts_async(rss_json_path: str = "config/rss
             async def handle_source(category, name, url, dir_path, result_file, count, total):
                 print(f"[{count}/{total}] Processing: {category}/{name}")
                 try:
-                    result = await run_digital_human_workflow_async(url, name)
-                    if result and isinstance(result, dict) and not result.get("error"):
-                        final_output = result.get("final_output", {})
-                        if final_output:  # 只有有数据才保存
+                    result = await run_digital_human_workflow_async(url, name, reference_script="", language=language)
+                    if result and isinstance(result, dict):
+                        if result:  # 只有有数据才保存
                             with open(result_file, 'w', encoding='utf-8') as f:
-                                json.dump(final_output, f, ensure_ascii=False, indent=2)
+                                json.dump(result, f, ensure_ascii=False, indent=2)
                             print(f"Saved to: {result_file}")
                         else:
                             print(f"No data to save for: {category}/{name}")
                     else:
-                        error_msg = result.get("error") if result else "Unknown error"
-                        print(f"Failed: {category}/{name} - {error_msg}")
+                        print(f"Failed: {category}/{name} - {result}")
                 except Exception as e:
                     print(f"Exception: {category}/{name} - {e}")
 

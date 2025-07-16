@@ -11,9 +11,13 @@ from typing import Dict, List, Optional, Any
 from langchain_core.messages import HumanMessage
 from core.logger.logger_config import get_logger
 from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_openai import ChatOpenAI
+from pydantic import SecretStr
 
 from dotenv import load_dotenv
 load_dotenv()
+
+import os
 
 logger = get_logger("quota_retry")
 
@@ -184,6 +188,13 @@ class QuotaRetryManager:
                 # Wait for request interval
                 self.wait_for_rate_limit()
                 response = llm_instance.invoke(messages)
+                # 针对Qwen模型自动去除<think>...</think>内容
+                model_name = getattr(llm_instance, 'model_name', None)
+                if model_name and ("Qwen" in model_name or "Qwen3-32B" in model_name):
+                    content = getattr(response, 'content', None)
+                    if isinstance(content, str):
+                        cleaned = re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL)
+                        response.content = cleaned
                 return response
                 
             except Exception as e:
@@ -242,7 +253,16 @@ class QuotaAwareWorkflow:
         self.language = language
         self.retry_manager = QuotaRetryManager(retry_config)
         # These properties will be set in subclasses
-        self.llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0.3)
+        # self.llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0.3)
+        base_url = os.getenv("OPENAI_BASE_URL")
+        api_key = os.getenv("OPENAI_API_KEY")
+        model = os.getenv("OPENAI_MODEL") or "gpt-4o-mini"
+        self.llm = ChatOpenAI(
+            model=model,
+            temperature=0.3,
+            base_url=base_url,
+            api_key=SecretStr(api_key) if api_key else None,
+        )
         self.http_timeout = 30
         self.max_retries = 3
         self.top_news_count = 5

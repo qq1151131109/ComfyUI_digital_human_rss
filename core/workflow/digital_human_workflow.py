@@ -32,11 +32,12 @@ class WorkflowState(BaseModel):
     key_topics: Optional[List[str]] = None
     sentiment_analysis: Optional[str] = None
     broadcast_script: Optional[str] = None
-    reference_script: Optional[str] = None
+    reference_script: Optional[str] = ""
     reference_style: Optional[str] = "default"
     final_output: Optional[Dict[str, Any]] = None
     error: Optional[str] = None
     lang_check_attempts: Optional[int] = 0
+    language: str = "English" # Added language parameter
 
 
 # Define output data structure
@@ -120,9 +121,11 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
                         time.sleep(2)
             
             state.error = "Failed to fetch RSS data"
+            logger.error(f"Failed to fetch RSS data: {state.error}")
             return state
         except Exception as e:
             state.error = f"Exception occurred while fetching RSS data: {e}"
+            logger.error(f"Failed to fetch RSS data: {state.error}")
             return state
     
     def parse_news_content(self, state: WorkflowState) -> WorkflowState:
@@ -130,6 +133,7 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
         try:
             if not state.raw_xml:
                 state.error = "No RSS data"
+                logger.error(f"Failed to parse news: {state.error}")
                 return state
             
             logger.info("Parsing news content")
@@ -160,12 +164,14 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
             return state
         except Exception as e:
             state.error = f"Failed to parse news: {e}"
+            logger.error(f"Failed to parse news: {state.error}")
             return state
     
     def check_news_freshness(self, state: WorkflowState) -> WorkflowState:
         """Check news freshness"""
         if not state.news_list:
             state.error = "No available news data"
+            logger.error(f"News freshness check failed: {state.error}")
             return state
         
         now = datetime.now()
@@ -183,6 +189,7 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
         
         if not fresh_news:
             state.error = "All news are older than 2 days, workflow terminated"
+            logger.error(f"News freshness check failed: {state.error}")
             return state
         
         state.news_list = fresh_news
@@ -193,6 +200,7 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
         try:
             if not state.news_list:
                 state.error = "No news data"
+                logger.error(f"News summary analysis failed: {state.error}")
                 return state
             
             logger.info("Analyzing news summary")
@@ -206,6 +214,7 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
             
             if response is None:
                 state.error = "LLM call failed, all retries failed"
+                logger.error(f"LLM call failed: {state.error}")
                 return state
             
             result = safe_json_parse(str(response.content))
@@ -216,7 +225,7 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
             return state
         except Exception as e:
             state.error = f"News summary analysis failed: {e}"
-            logger.error(state.error)
+            logger.error(f"News summary analysis failed: {state.error}")
             return state
     
 
@@ -226,7 +235,7 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
             state.error = "Missing news data or summary"
             return state
 
-        if state.reference_script is None:
+        if state.reference_script == "":
             state.reference_script = self.default_reference_script
 
         logger.info("Generating broadcast script with reference")
@@ -254,12 +263,13 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
             
             if response is None:
                 state.error = "LLM call failed, all retries failed"
+                logger.error(f"LLM call failed: {state.error}")
                 return state
             
             result = safe_json_parse(str(response.content))
             if not result:
-                logger.error("LLM returned empty content or incorrect format")
                 state.error = "Failed to generate broadcast script"
+                logger.error("LLM returned empty content or incorrect format")
                 return state
             
             if isinstance(result.get("metadata"), str):
@@ -289,34 +299,54 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
         try:
             if not state.final_output:
                 state.error = "No broadcast script to translate"
+                logger.error(f"Translation failed: {state.error}")
                 return state
             
-            target_lang = self.language
+            target_lang = state.language
             
             # Only translate if target language is not English
-            if target_lang not in ["English", "en", "en-US"]:
-                text_to_translate = state.final_output.get("full_broadcast_text", "")
-                if not text_to_translate:
-                    state.error = "No text to translate"
-                    return state
+            if target_lang not in [
+                "English",
+                "Chinese",
+                "Japanese",
+                "German",
+                "French",
+                "Spanish",
+                "Korean",
+                "Arabic",
+                "Russian",
+                "Dutch",
+                "Italian",
+                "Polish",
+                "Portuguese",
+            ]:
+                target_lang = self.language
                 
-                prompt = f"Please translate the following content into {target_lang}, keeping the original meaning and style:\n\n{text_to_translate}"
+            text_to_translate = state.final_output.get("full_broadcast_text", "")
+            if not text_to_translate:
+                state.error = "No text to translate"
+                logger.error(f"Translation failed: {state.error}")
+                return state
+
+            prompt = f"Please translate the {text_to_translate} into {target_lang}, keeping the original meaning and style"
                 
-                response = self.safe_llm_call(
-                    [HumanMessage(content=prompt)],
-                    "Script translation"
-                )
-                
-                if response is None:
-                    state.error = "Translation LLM call failed, all retries failed"
-                    return state
-                
-                translated = str(response.content).strip()
-                state.final_output["full_broadcast_text"] = translated
+            response = self.safe_llm_call(
+                [HumanMessage(content=prompt)],
+                "Script translation"
+            )
+            
+            if response is None:
+                state.error = "Translation LLM call failed, all retries failed"
+                logger.error(f"Translation failed: {state.error}")
+                return state
+            
+            translated = str(response.content).strip()
+            state.final_output["full_broadcast_text"] = translated
             
             return state
         except Exception as e:
             state.error = f"Translation failed: {e}"
+            logger.error(f"Translation failed: {state.error}")
             return state
     
     def detect_language(self, state: WorkflowState) -> WorkflowState:
@@ -324,14 +354,16 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
         try:
             if not state.final_output:
                 state.error = "No broadcast script to detect language"
+                logger.error(f"Language detection failed: {state.error}")
                 return state
             
             text = state.final_output.get("full_broadcast_text", "")
             if not text:
                 state.error = "No text to detect language"
+                logger.error(f"Language detection failed: {state.error}")
                 return state
             
-            target_lang = self.language
+            target_lang = state.language
             prompt = f"Please determine whether the following text is in {target_lang}. Answer only 'Yes' or 'No':\n\n{text}"
             
             response = self.safe_llm_call(
@@ -341,6 +373,7 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
             
             if response is None:
                 state.error = "Language detection LLM call failed, all retries failed"
+                logger.error(f"Language detection failed: {state.error}")
                 return state
             
             answer = str(response.content).strip()
@@ -357,12 +390,15 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
             else:
                 if state.lang_check_attempts >= 3:
                     state.error = f"Script language detection failed, tried 3 times and still not {target_lang}"
+                    logger.error(f"Language detection failed: {state.error}")
                     return state
                 else:
                     state.error = "lang_not_match"  # Mark for retry
+                    logger.error(f"Language detection failed: {state.error}")
                     return state
         except Exception as e:
             state.error = f"Language detection failed: {e}"
+            logger.error(f"Language detection failed: {state.error}")
             return state
     
     def format_final_output(self, state: WorkflowState) -> WorkflowState:
@@ -370,6 +406,7 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
         try:
             if not state.final_output:
                 state.error = "No broadcast script"
+                logger.error(f"Format final output failed: {state.error}")
                 return state
             
             output_with_metadata = {
@@ -388,6 +425,7 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
             return state
         except Exception as e:
             state.error = f"Output formatting failed: {e}"
+            logger.error(f"Format final output failed: {state.error}")
             return state
     
     def create_workflow(self):
@@ -477,6 +515,7 @@ async def run_digital_human_workflow_async(
     rss_url: str,
     source_name: str,
     reference_script: str,
+    language: str = "English", # Added language parameter
 ):
     """
     异步运行数字人新闻播报工作流，只返回最终结构化输出。
@@ -496,6 +535,7 @@ async def run_digital_human_workflow_async(
         rss_url=rss_url,
         source_name=source_name,
         reference_script=reference_script,
+        language=language,  # 默认为中文，可外部传入
     )
 
     result = None

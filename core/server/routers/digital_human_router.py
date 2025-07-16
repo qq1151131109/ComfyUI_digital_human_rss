@@ -12,10 +12,10 @@ from core.workflow.digital_human_workflow import run_digital_human_workflow_asyn
 
 router = APIRouter(prefix="/api/digital_human", tags=["digital_human"])
 
-# 定义文本类型别名
-TextContent = Annotated[str, Field(description="文本内容", min_length=1, max_length=10000)]
-URLText = Annotated[str, Field(description="URL 地址", pattern=r"^https?://.*")]
-LongText = Annotated[str, Field(description="长文本内容", min_length=1, max_length=50000)]
+# Define text type aliases
+TextContent = Annotated[str, Field(description="Text content", min_length=1, max_length=10000)]
+URLText = Annotated[str, Field(description="URL address", pattern=r"^https?://.*")]
+LongText = Annotated[str, Field(description="Long text content", min_length=1, max_length=50000)]
 
 class DigitalHumanRequest(BaseModel):
     model_config = ConfigDict(
@@ -23,36 +23,41 @@ class DigitalHumanRequest(BaseModel):
             "example": {
                 "rss_url": "https://www.euronews.com/rss",
                 "source_name": "Euronews",
-                "reference_script": "这是一个参考文案示例，用于指导生成新闻播报脚本的风格和内容..."
+                "reference_script": "This is a sample reference script to guide the style and content of the generated news broadcast script..."
             }
         }
     )
     
-    rss_url: URLText = Field(description="RSS 源地址")
-    source_name: str = Field(description="新闻源名称")
+    rss_url: URLText = Field(description="RSS feed address")
+    source_name: str = Field(description="News source name")
     reference_script: LongText = Field(
-        description="参考文案文本，用于指导生成新闻播报脚本的风格和内容"
+        description="Reference script text, used to guide the style and content of the generated news broadcast script"
+    )
+    language: str = Field(
+        default="English",
+        description="Target language support: English, Chinese, Japanese, German, French, Spanish, Korean, Arabic, Russian, Dutch, Italian, Polish, Portuguese"
     )
 
 @router.post("/run")
 async def run_digital_human(req: DigitalHumanRequest):
     """
-    运行数字人新闻播报工作流
+    Run the digital human news broadcast workflow
     
     Args:
-        req: 请求参数
-            - rss_url: RSS 源地址
-            - source_name: 新闻源名称  
-            - reference_script: 参考文案文本（用于指导生成新闻播报脚本的风格和内容）
+        req: Request parameters
+            - rss_url: RSS feed address
+            - source_name: News source name  
+            - reference_script: Reference script text (used to guide the style and content of the generated news broadcast script)
     
     Returns:
-        生成的新闻播报脚本和相关信息
+        The generated news broadcast script and related information
     """
     try:
         result = await run_digital_human_workflow_async(
             rss_url=req.rss_url,
             source_name=req.source_name,
-            reference_script=req.reference_script
+            reference_script=req.reference_script,
+            language=req.language
         )
         return result
     except Exception as e:
