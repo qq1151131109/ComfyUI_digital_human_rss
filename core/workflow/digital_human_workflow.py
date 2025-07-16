@@ -498,12 +498,14 @@ async def run_digital_human_workflow_async(
         reference_script=reference_script,
     )
 
-    last_output = None
+    result = None
     async for s in graph.astream(input=initial_state, stream_mode="values"):
-        last_output = s  # 只保留最后一次输出
+        result = s  # 只保留最后一次输出
 
     # 只返回最终结构化输出
-    return last_output
+    if result is None:
+        return {}
+    return result.get("final_output", result.get("error", {}))
 
 if __name__ == "__main__":
     reference_script = get_script_text()
@@ -511,6 +513,6 @@ if __name__ == "__main__":
     if result and result.get("error"):
         print(f"Workflow failed: {result['error']}")
     elif result:
-        print(result.get("final_output", {}))
+        print(result)
     else:
         print("No result returned.")
