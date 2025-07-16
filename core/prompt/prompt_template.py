@@ -1,9 +1,20 @@
 from langchain.prompts import PromptTemplate
-def get_broadcast_script_prompt(source_name, news_summary, key_topics, sentiment, news_data, now_iso):
+def get_broadcast_script_prompt(source_name, news_summary, key_topics, sentiment, news_data, now_iso, reference_script=None):
     """
     Return the English prompt for generating a digital human news broadcast script.
     """
     key_topics_str = ', '.join(key_topics) if key_topics else 'None'
+    
+    reference_section = ""
+    if reference_script:
+        reference_section = f"""
+[Reference Script Style]
+Please refer to the following reference script for style, tone, and structure guidance:
+{reference_script}
+
+Use this reference as a template for your broadcast script, maintaining similar style, pacing, and narrative structure while adapting the content to the current news data.
+"""
+    
     return f'''
 You are a professional digital human news broadcast script assistant. Based on the following news data, generate a complete news broadcast script with the following requirements:
 
@@ -24,7 +35,7 @@ Sentiment: {sentiment}
 
 Cleaned News List:
 {news_data}
-
+{reference_section}
 [Output JSON Example]
 {{
   "broadcast_title": "Today's Environmental Highlights",

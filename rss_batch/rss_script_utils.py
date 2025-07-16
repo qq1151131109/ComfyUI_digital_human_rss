@@ -101,5 +101,5 @@ async def batch_generate_and_save_scripts_async(rss_json_path: str = "config/rss
 
 if __name__ == "__main__":
     # Async main entry example
-    asyncio.run(parse_and_save_rss_by_category_async("International News", rss_json_path="config/rss.json", max_concurrency=1))
+    asyncio.run(parse_and_save_rss_by_category_async("International News", rss_json_path="config/rss.json", max_concurrency=3))
     # asyncio.run(batch_generate_and_save_scripts_async(rss_json_path="config/rss.json", base_dir="rss_by_category", categories=["International News"], skip_existing=True, language="Chinese", max_concurrency=2))

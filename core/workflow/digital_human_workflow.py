@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 import json
 import time
+import os
 from datetime import datetime
 from typing import Dict, List, Optional, Any
 import urllib.request
@@ -16,6 +17,7 @@ from core.logger.logger_config import get_logger
 from core.workflow.quota_retry_manager import QuotaAwareWorkflow
 from core.utils.utils import safe_json_parse, clean_text_content
 import asyncio
+from core.script.template_script import get_script_text
 
 logger = get_logger("digital_human_workflow")
 
@@ -30,6 +32,8 @@ class WorkflowState(BaseModel):
     key_topics: Optional[List[str]] = None
     sentiment_analysis: Optional[str] = None
     broadcast_script: Optional[str] = None
+    reference_script: Optional[str] = None
+    reference_style: Optional[str] = "default"
     final_output: Optional[Dict[str, Any]] = None
     error: Optional[str] = None
     lang_check_attempts: Optional[int] = 0
@@ -48,16 +52,50 @@ class NewsBroadcastOutput(BaseModel):
 class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
     """Enhanced digital human news broadcast workflow"""
     
-    def __init__(self, language: str = "English", retry_config: str = "default"):
+    def __init__(self, language: str = "English", retry_config: str = "default", reference_style: str = "default"):
         """
         Initialize enhanced workflow
         
         Args:
             language: Target language
             retry_config: Retry configuration name
+            reference_style: Reference script style to use
         """
         super().__init__(language, retry_config)
-        logger.info(f"Initialize enhanced workflow - Language: {language}, Retry config: {retry_config}")
+        self.reference_style = reference_style
+        self.default_reference_script = self._load_default_reference_script(reference_style)
+        logger.info(f"Initialize enhanced workflow - Language: {language}, Retry config: {retry_config}, Reference style: {reference_style}")
+    
+    def _load_default_reference_script(self, style: str = "default") -> Optional[str]:
+        """
+        Load default reference script during initialization
+        
+        Args:
+            style: Reference script style to load
+            
+        Returns:
+            Reference script content or None if loading fails
+        """
+        try:
+            # First try to load from config file
+            config_file = "config/reference_scripts.json"
+            if os.path.exists(config_file):
+                with open(config_file, 'r', encoding='utf-8') as f:
+                    reference_configs = json.load(f)
+                
+                # Get the selected style, default to "default"
+                if style in reference_configs:
+                    reference_script = reference_configs[style]["content"]
+                    logger.info(f"Default reference script loaded successfully with style: {style}")
+                    return reference_script
+                else:
+                    logger.warning(f"Reference style '{style}' not found, using default")
+                    return reference_configs.get("default", {}).get("content", "")
+            else:
+                    return get_script_text()
+        except Exception as e:
+            logger.error(f"Failed to load default reference script: {e}")
+            return None
     
     def fetch_rss_data(self, state: WorkflowState) -> WorkflowState:
         """Fetch RSS data"""
@@ -181,13 +219,17 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
             logger.error(state.error)
             return state
     
+
     def generate_broadcast_script(self, state: WorkflowState) -> WorkflowState:
-        """Generate broadcast script"""
+        """Generate broadcast script with reference"""
         if not state.news_list or not state.news_summary:
             state.error = "Missing news data or summary"
             return state
-        
-        logger.info("Generating broadcast script")
+
+        if state.reference_script is None:
+            state.reference_script = self.default_reference_script
+
+        logger.info("Generating broadcast script with reference")
         key_topics = state.key_topics or []
         sentiment = state.sentiment_analysis or "neutral"
         news_data = state.news_list[:self.top_news_count] if state.news_list else []
@@ -199,7 +241,8 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
             key_topics, 
             sentiment, 
             json.dumps(news_data, ensure_ascii=False, indent=2), 
-            now_iso
+            now_iso,
+            state.reference_script
         )
         
         try:
@@ -401,26 +444,22 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
         """Create workflow instance"""
         return self.create_workflow().compile()
     
-    def run_workflow(self, rss_url: str, source_name: str) -> Dict[str, Any]:
-        """Run workflow"""
+    def run_workflow(self, rss_url: str, source_name: str, reference_style: Optional[str] = None) -> Dict[str, Any]:
+        """运行工作流，先初始化 state，再创建 workflow 实例化并执行"""
         try:
             logger.info(f"Start running enhanced workflow: {source_name}")
-            
-            app = self.create_workflow_instance()
             initial_state = WorkflowState(
                 rss_url=rss_url,
-                source_name=source_name
+                source_name=source_name,
+                reference_style=reference_style or self.reference_style
             )
-            
+            app = self.create_workflow_instance()
             result = app.invoke(initial_state)
-            
             if result.get("error"):
                 logger.error(f"Workflow failed: {result['error']}")
                 return {"error": result["error"]}
-            
             final_output = result.get("final_output", {})
             logger.info("Enhanced workflow completed")
-            
             return final_output
         except Exception as e:
             logger.error(f"Workflow exception: {e}")
@@ -437,8 +476,7 @@ graph = app()
 async def run_digital_human_workflow_async(
     rss_url: str,
     source_name: str,
-    debug: bool = False,
-    max_retries: int = 3,
+    reference_script: str,
 ):
     """
     异步运行数字人新闻播报工作流，只返回最终结构化输出。
@@ -446,8 +484,7 @@ async def run_digital_human_workflow_async(
     Args:
         rss_url: RSS 源地址
         source_name: 新闻源名称
-        debug: 是否开启调试日志
-        max_retries: 最大重试次数
+        reference_script: 参考文案
 
     Returns:
         dict: 最终结构化输出
@@ -458,6 +495,7 @@ async def run_digital_human_workflow_async(
     initial_state = WorkflowState(
         rss_url=rss_url,
         source_name=source_name,
+        reference_script=reference_script,
     )
 
     last_output = None
@@ -468,7 +506,8 @@ async def run_digital_human_workflow_async(
     return last_output
 
 if __name__ == "__main__":
-    result = asyncio.run(run_digital_human_workflow_async("https://www.euronews.com/rss", "Euronews"))
+    reference_script = get_script_text()
+    result = asyncio.run(run_digital_human_workflow_async("https://www.euronews.com/rss", "Euronews", reference_script))
     if result and result.get("error"):
         print(f"Workflow failed: {result['error']}")
     elif result:

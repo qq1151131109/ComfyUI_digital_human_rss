@@ -10,4 +10,6 @@ langgraph-api
 langchain-community
 langchain-openai
 langchain-anthropic
- python-dateutil
+fastapi
+uvicorn
+python-dateutil
