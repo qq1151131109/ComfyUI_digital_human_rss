@@ -64,12 +64,11 @@ async def parse_and_save_rss_by_category_async(
     async def handle_source_with_semaphore(source):
         async with semaphore:
             name = source.get("name", "unknown")
-            dir_path = os.path.join(base_dir, category, name)
-            os.makedirs(dir_path, exist_ok=True)
+            result_file = os.path.join(base_dir, category, name, f"broadcast_script_{name}.json")
             result = await call_digital_human_api(source, reference_script=get_script_text(), language=language)
-            result_file = os.path.join(dir_path, f"broadcast_script_{name}.json")
             if result and isinstance(result, dict):
                 if result:
+                    os.makedirs(os.path.dirname(result_file), exist_ok=True)
                     with open(result_file, 'w', encoding='utf-8') as f:
                         json.dump(result, f, ensure_ascii=False, indent=2)
                     print(f"Workflow output saved to: {result_file}")
@@ -104,9 +103,7 @@ async def batch_generate_and_save_scripts_async(
         for source in sources:
             count += 1
             name = source.get("name", "unknown")
-            dir_path = os.path.join(base_dir, category, name)
-            os.makedirs(dir_path, exist_ok=True)
-            result_file = os.path.join(dir_path, f"broadcast_script_{name}.json")
+            result_file = os.path.join(base_dir, category, name, f"broadcast_script_{name}.json")
             async def handle_source_with_semaphore(category, source, result_file, count, total):
                 async with semaphore:
                     print(f"[{count}/{total}] Processing: {category}/{source.get('name', 'unknown')}")
@@ -115,6 +112,7 @@ async def batch_generate_and_save_scripts_async(
                         result = await call_digital_human_api(source, reference_script=get_script_text(), language=language)
                         if result and isinstance(result, dict):
                             if result:
+                                os.makedirs(os.path.dirname(result_file), exist_ok=True)
                                 with open(result_file, 'w', encoding='utf-8') as f:
                                     json.dump(result, f, ensure_ascii=False, indent=2)
                                 print(f"Saved to: {result_file}")
@@ -137,7 +135,7 @@ if __name__ == "__main__":
         await parse_and_save_rss_by_category_async(
             "International News", 
             rss_json_path="config/rss.json", 
-            max_concurrency=10,
+            max_concurrency=3,
             language="Chinese"
         )
     asyncio.run(main())
