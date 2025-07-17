@@ -3,6 +3,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, Annotated
 from core.workflow.digital_human_workflow import run_digital_human_workflow_async
+from core.script.template_script import get_script_text
 
 router = APIRouter(prefix="/api/digital_human", tags=["digital_human"])
 
@@ -17,7 +18,8 @@ class DigitalHumanRequest(BaseModel):
             "example": {
                 "rss_url": "https://www.euronews.com/rss",
                 "source_name": "Euronews",
-                "reference_script": "This is a sample reference script to guide the style and content of the generated news broadcast script..."
+                "reference_script": get_script_text(),
+                "language": "English"
             }
         }
     )
