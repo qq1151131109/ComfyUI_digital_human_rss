@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, Annotated
 from core.workflow.digital_human_workflow import run_digital_human_workflow_async
 from core.script.template_script import get_script_text
+from fastapi.responses import Response, StreamingResponse
 
 router = APIRouter(prefix="/api/digital_human", tags=["digital_human"])
 
@@ -49,12 +50,14 @@ async def run_digital_human(req: DigitalHumanRequest):
         The generated news broadcast script and related information
     """
     try:
-        result = await run_digital_human_workflow_async(
-            rss_url=req.rss_url,
-            source_name=req.source_name,
-            reference_script=req.reference_script,
-            language=req.language
+        return StreamingResponse(
+            run_digital_human_workflow_async(
+                rss_url=req.rss_url,
+                source_name=req.source_name,
+                reference_script=req.reference_script,
+                language=req.language
+            ),
+            media_type="text/event-stream"
         )
-        return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e)) 

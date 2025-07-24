@@ -539,14 +539,12 @@ async def run_digital_human_workflow_async(
         language=language,  # 默认为中文，可外部传入
     )
 
-    result = None
-    async for s in graph.astream(input=initial_state, stream_mode="values"):
-        result = s  # 只保留最后一次输出
-
-    # 只返回最终结构化输出
-    if result is None:
-        return {}
-    return result.get("final_output", result.get("error", {}))
+    try:
+        async for s in graph.astream(input=initial_state, stream_mode="values"):
+            yield json.dumps(s,ensure_ascii=False) + "\n"
+    except Exception as e:
+        print("graph.astream error:", e)
+        yield f"data: error: {str(e)}\n\n"
 
 if __name__ == "__main__":
     reference_script = get_script_text()
