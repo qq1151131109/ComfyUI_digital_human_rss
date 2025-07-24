@@ -25,4 +25,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
     import uvicorn
     print(f"🌟服务启动，端口: {args.port}")
-    uvicorn.run("main:app", host="0.0.0.0", port=args.port, reload=True)
+    uvicorn.run("main:app", host="127.0.0.1", port=args.port, reload=True)
