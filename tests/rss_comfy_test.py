@@ -5,6 +5,7 @@ import aiohttp
 import asyncio
 from typing import Optional
 import time
+import httpx
 
 
 # API配置
@@ -23,39 +24,26 @@ So the question here as to what extent the damage was actually done, President T
 Now, the big question, of course, is what happens next? Iran has vowed retaliation. The question is, did this US military operation end this conflict? Did it start another one? Or did it escalate the existing one?
 """ 
 
-async def call_digital_human_api(
-    link: str,
-    name: str,
-    reference_script: str = "",
-    language: str = "Chinese",
-    timeout: int = 300
-) -> Optional[dict]:
-    """
-    通过API调用数字人工作流,直接传递source字典
-    """
+async def stream_client(link, name, reference_script, language="Chinese"):
+    url = API_ENDPOINT
     payload = {
         "rss_url": link,
         "source_name": name,
         "reference_script": reference_script,
         "language": language
     }
-    try:
-        timeout_config = aiohttp.ClientTimeout(total=timeout)
-        async with aiohttp.ClientSession(timeout=timeout_config) as session:
-            async with session.post(API_ENDPOINT, json=payload) as response:
-                if response.status == 200:
-                    result = await response.json()
-                    return result
-                else:
-                    error_text = await response.text()
-                    print(f"API调用失败: {response.status} - {error_text}")
-                    return None
-    except asyncio.TimeoutError:
-        print(f"API调用超时: {payload['source_name']}")
-        return None
-    except Exception as e:
-        print(f"API调用异常: {payload['source_name']} - {e}")
-        return None
+    headers = {"Content-Type": "application/json"}
+    async with httpx.AsyncClient(timeout=None) as client:
+        async with client.stream("POST", url, json=payload, headers=headers) as response:
+            async for line in response.aiter_lines():
+                if line:
+                    try:
+                        data = json.loads(line)
+                        if "final_output" in data:
+                            return data["final_output"]
+                    except Exception as e:
+                        print(f"解析失败：{e} 原始行：{line}")
+    return None
 
 async def pull_task():
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=300)) as session:
@@ -78,7 +66,7 @@ async def handle_category(task, base_dir):
     language = "english"
     result_file = os.path.join(base_dir, category, f"broadcast_script_{name}.json")
     print(f"Handle category -----------  : {link} - {name}")
-    result = await call_digital_human_api(link, name, reference_script=get_script_text(), language=language)
+    result = await stream_client(link, name, get_script_text(), language=language)
     if result and isinstance(result, dict):
         os.makedirs(os.path.dirname(result_file), exist_ok=True)
         with open(result_file, 'w', encoding='utf-8') as f:
@@ -130,6 +118,6 @@ if __name__ == "__main__":
     # 示例：使用API方式处理RSS
     async def main():
         # 使用API方式处理RSS
-        await parse_and_save_rss_by_category_async(base_dir="./rss_by_category",max_concurrency=30, timeout=30)
+        await parse_and_save_rss_by_category_async(base_dir="./rss_by_category",max_concurrency=5, timeout=30)
     asyncio.run(main())
         
