@@ -105,7 +105,7 @@ async def consumer(queue, base_dir, timeout=3):
         else:
             await handle_category(task, base_dir)
 
-async def parse_and_save_rss_by_category_async(base_dir: str, max_concurrency: int = 3, timeout: int = 30):
+async def parse_and_save_rss_by_category_async(base_dir: str, max_concurrency: int = 10, timeout: int = 30):
     queue = asyncio.Queue(maxsize=10)  # 100只是缓冲区大小，可以根据实际情况调整
     producer_task = asyncio.create_task(producer(queue, num_consumers=max_concurrency, timeout=timeout))
     consumer_tasks = [asyncio.create_task(consumer(queue, base_dir, timeout)) for _ in range(max_concurrency)]
@@ -118,6 +118,6 @@ if __name__ == "__main__":
     # 示例：使用API方式处理RSS
     async def main():
         # 使用API方式处理RSS
-        await parse_and_save_rss_by_category_async(base_dir="./rss_by_category",max_concurrency=5, timeout=30)
+        await parse_and_save_rss_by_category_async(base_dir="./rss_by_category",max_concurrency=10, timeout=60)
     asyncio.run(main())
         
