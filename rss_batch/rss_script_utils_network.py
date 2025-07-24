@@ -10,7 +10,7 @@ from core.script.template_script import get_script_text
 logger = logging.getLogger(__name__)
 
 # API配置
-API_BASE_URL = "http://localhost:8000"
+API_BASE_URL = "http://localhost:9999"
 API_ENDPOINT = f"{API_BASE_URL}/api/digital_human/run"
 
 async def call_digital_human_api(
