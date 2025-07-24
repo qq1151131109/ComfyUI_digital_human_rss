@@ -4,7 +4,7 @@ import io
 from fastapi import FastAPI
 import argparse
 from fastapi.responses import JSONResponse
-from routers import digital_human_router
+from core.routers import digital_human_router
 
 # 保证stdout和stderr为utf-8，防止日志乱码
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
@@ -21,7 +21,7 @@ def root():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument('--port', type=int, default=9000, help='服务端口')
+    parser.add_argument('--port', type=int, default=9999, help='服务端口')
     args = parser.parse_args()
     import uvicorn
     print(f"🌟服务启动，端口: {args.port}")
