@@ -548,10 +548,47 @@ async def run_digital_human_workflow_async(
 
 if __name__ == "__main__":
     reference_script = get_script_text()
-    result = asyncio.run(run_digital_human_workflow_async("https://www.euronews.com/rss", "Euronews", reference_script))
-    if result and result.get("error"):
-        print(f"Workflow failed: {result['error']}")
-    elif result:
-        print(result)
-    else:
-        print("No result returned.")
+    
+    async def main():
+        """主函数，处理异步工作流输出"""
+        print("开始运行数字人新闻播报工作流...")
+        print("=" * 50)
+        
+        try:
+            #async for output in run_digital_human_workflow_async("https://www.euronews.com/rss", "Euronews", reference_script):
+            async for output in run_digital_human_workflow_async("https://www.crisisgroup.org/rss", "International Crisis Group", reference_script):
+                # 解析JSON输出
+                try:
+                    data = json.loads(output.strip())
+                    if isinstance(data, dict):
+                        if "error" in data:
+                            print(f"❌ 工作流错误: {data['error']}")
+                        elif "final_output" in data:
+                            final_output = data["final_output"]
+                            if final_output:
+                                print("✅ 工作流完成！")
+                                print("📰 播报标题:", final_output.get("broadcast_title", "无标题"))
+                                print("⏱️  播报时长:", final_output.get("broadcast_duration", "未知"))
+                                print("🎭 播报风格:", final_output.get("tone_style", "未知"))
+                                print("👥 目标受众:", final_output.get("target_audience", "未知"))
+                                print("🕐 生成时间:", final_output.get("generated_at", "未知"))
+                                print("\n📝 完整播报文案:")
+                                print("-" * 30)
+                                print(final_output.get("full_broadcast_text", "无内容"))
+                                print("-" * 30)
+                            else:
+                                print("⚠️  工作流完成但无最终输出")
+                        else:
+                            # 显示其他状态信息
+                            print(f"📊 处理状态: {data}")
+                    else:
+                        print(f"📄 输出: {data}")
+                except json.JSONDecodeError:
+                    # 如果不是JSON格式，直接打印
+                    print(f"📄 输出: {output.strip()}")
+                    
+        except Exception as e:
+            print(f"❌ 运行工作流时发生异常: {e}")
+    
+    # 运行异步主函数
+    asyncio.run(main())
