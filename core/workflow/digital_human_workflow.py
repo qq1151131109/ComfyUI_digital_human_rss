@@ -289,6 +289,16 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
                 return state
             
             state.final_output = output.model_dump()
+            # 轻度润色 full_broadcast_text：去重复、修通顺、修明显语病，保持事实与结构不变
+            try:
+                original_text = state.final_output.get("full_broadcast_text", "")
+                if original_text:
+                    polished_text = self._polish_broadcast_text_lightly(original_text, state.language)
+                    if isinstance(polished_text, str) and len(polished_text.strip()) > 0:
+                        state.final_output["full_broadcast_text"] = polished_text.strip()
+            except Exception as e:
+                # 润色失败不阻断主流程，仅记录日志
+                logger.error(f"Polishing broadcast text failed: {e}")
             return state
         except Exception as e:
             logger.error(f"LLM call exception: {e}")
@@ -482,6 +492,44 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
     def create_workflow_instance(self):
         """Create workflow instance"""
         return self.create_workflow().compile()
+
+    def _polish_broadcast_text_lightly(self, text: str, language: Optional[str] = None) -> str:
+        """
+        使用LLM对播报文案进行“轻度润色”：
+        - 删除明显重复与冗余
+        - 修复不通顺与明显语法错误
+        - 保持事实、数字、专有名词与时间不变
+        - 保持原有段落与结构、语气与风格不变
+        仅返回润色后的纯文本。
+        """
+        if not text:
+            return text
+        lang_hint = language or self.language or "English"
+        prompt = (
+            "You are an expert copy editor for news broadcast scripts.\n"
+            "Task: lightly polish the following script to fix obvious grammar errors, remove redundancy, and improve fluency.\n"
+            "Strict rules:\n"
+            "- Do not change facts, numbers, names, or dates.\n"
+            "- Preserve the original logical structure and the order of segments.\n"
+            "- Keep the original language and tone; do not add commentary.\n"
+            "- Output only the polished text; do not include explanations, metadata, or JSON.\n\n"
+            "Editing guidelines:\n"
+            "- Normalize punctuation according to the target language conventions (sentence-ending punctuation, commas, quotation marks).\n"
+            "- Fix spacing around punctuation; remove extra or missing spaces as appropriate for the language.\n"
+            "- Improve sentence segmentation: split run-on sentences and merge fragments where natural.\n"
+            "- Add reasonable line breaks and paragraphing for readability; keep segment order and headings if any.\n"
+            "- Remove obvious redundancy and repeated sentences.\n\n"
+            f"[Language Hint]: {lang_hint}\n\n"
+            f"[Text]\n{text}"
+        )
+        response = self.safe_llm_call([HumanMessage(content=prompt)], "Broadcast text polishing")
+        if response is None:
+            return text
+        polished = str(response.content).strip()
+        # 防止模型返回空或无效内容
+        if not polished:
+            return text
+        return polished
     
     def run_workflow(self, rss_url: str, source_name: str, reference_style: Optional[str] = None) -> Dict[str, Any]:
         """运行工作流，先初始化 state，再创建 workflow 实例化并执行"""

@@ -1,4 +1,3 @@
-from cgitb import text
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, Annotated

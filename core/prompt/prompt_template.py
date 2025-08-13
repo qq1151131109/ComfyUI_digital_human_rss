@@ -1,4 +1,3 @@
-from langchain.prompts import PromptTemplate
 def get_broadcast_script_prompt(source_name, news_summary, key_topics, sentiment, news_data, now_iso, reference_script=None):
     """
     Return the English prompt for generating a digital human news broadcast script.
