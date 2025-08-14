@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import json
+import re
 import time
 import os
 from datetime import datetime
@@ -182,14 +183,14 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
             pub_str = news.get("published", "")
             try:
                 pub_time = date_parser.parse(pub_str)
-                if (now - pub_time) <= timedelta(days=2):
+                if (now - pub_time) <= timedelta(days=self.freshness_days):
                     fresh_news.append(news)
             except Exception:
                 # If parsing fails, do not filter
                 fresh_news.append(news)
         
         if not fresh_news:
-            state.error = "All news are older than 2 days, workflow terminated"
+            state.error = f"All news are older than {self.freshness_days} days, workflow terminated"
             logger.error(f"News freshness check failed: {state.error}")
             return state
         
@@ -339,21 +340,22 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
                 logger.error(f"Translation failed: {state.error}")
                 return state
 
-            prompt = f"Please translate the {text_to_translate} into {target_lang}, keeping the original meaning and style"
-                
-            response = self.safe_llm_call(
-                [HumanMessage(content=prompt)],
-                "Script translation"
-            )
-            
-            if response is None:
-                state.error = "Translation LLM call failed, all retries failed"
-                logger.error(f"Translation failed: {state.error}")
-                return state
-            
-            translated = str(response.content).strip()
-            state.final_output["full_broadcast_text"] = translated
-            
+            # 简化：节点内最多 3 次重试（非空且不同于原文即接受），其余交由 detect_language 外层重试
+            max_attempts = 3
+            for _ in range(max_attempts):
+                prompt = (
+                    f"Please translate the following text into {target_lang}, keeping the original meaning and style.\n"
+                    f"Output only the translated text, no explanations.\n\n[Text]\n{text_to_translate}"
+                )
+                response = self.safe_llm_call([HumanMessage(content=prompt)], "Script translation")
+                if response is None:
+                    continue
+                translated = str(response.content).strip()
+                if translated and translated != text_to_translate:
+                    state.final_output["full_broadcast_text"] = translated
+                    state.error = None
+                    return state
+            # 未成功则不改动文本，交由 detect_language 再触发外层重试
             return state
         except Exception as e:
             state.error = f"Translation failed: {e}"
@@ -416,9 +418,21 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
         """Format final output"""
         try:
             if not state.final_output:
-                state.error = "No broadcast script"
-                logger.error(f"Format final output failed: {state.error}")
-                return state
+                # Gracefully settle when news are stale
+                stale_flag = f"older than {self.freshness_days} days"
+                if state.error and isinstance(state.error, str) and stale_flag in state.error:
+                    state.final_output = {
+                        "broadcast_title": f"{state.source_name} - No fresh news",
+                        "full_broadcast_text": "No fresh news",
+                        "broadcast_duration": "0 min",
+                        "tone_style": "neutral",
+                        "target_audience": "General",
+                        "generated_at": datetime.now().isoformat(),
+                    }
+                else:
+                    state.error = "No broadcast script"
+                    logger.error(f"Format final output failed: {state.error}")
+                    return state
             
             output_with_metadata = {
                 **state.final_output,
@@ -461,7 +475,23 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
         # Add edges
         workflow.add_edge("fetch_rss", "parse_news")
         workflow.add_edge("parse_news", "check_freshness")
-        workflow.add_edge("check_freshness", "analyze_summary")
+        # Conditional edge after freshness check: if stale -> format_output to settle early
+        def freshness_conditional(state):
+            if state.error is None:
+                return "ok"
+            elif isinstance(state.error, str) and f"older than {self.freshness_days} days" in state.error:
+                return "stale"
+            else:
+                return "fail"
+        workflow.add_conditional_edges(
+            "check_freshness",
+            freshness_conditional,
+            {
+                "ok": "analyze_summary",
+                "stale": "format_output",
+                "fail": "format_output",
+            },
+        )
         workflow.add_edge("analyze_summary", "generate_script")
         workflow.add_edge("generate_script", "translate_script")
         workflow.add_edge("translate_script", "detect_language")
@@ -495,7 +525,7 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
 
     def _polish_broadcast_text_lightly(self, text: str, language: Optional[str] = None) -> str:
         """
-        使用LLM对播报文案进行“轻度润色”：
+        使用LLM对播报文案进行“轻度润色”:
         - 删除明显重复与冗余
         - 修复不通顺与明显语法错误
         - 保持事实、数字、专有名词与时间不变
@@ -532,7 +562,7 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
         return polished
     
     def run_workflow(self, rss_url: str, source_name: str, reference_style: Optional[str] = None) -> Dict[str, Any]:
-        """运行工作流，先初始化 state，再创建 workflow 实例化并执行"""
+        """运行工作流，先初始化 state,再创建 workflow 实例化并执行"""
         try:
             logger.info(f"Start running enhanced workflow: {source_name}")
             initial_state = WorkflowState(
@@ -604,14 +634,12 @@ if __name__ == "__main__":
         
         try:
             #async for output in run_digital_human_workflow_async("https://www.euronews.com/rss", "Euronews", reference_script):
-            async for output in run_digital_human_workflow_async("https://www.crisisgroup.org/rss", "International Crisis Group", reference_script):
+            async for output in run_digital_human_workflow_async("https://www.crisisgroup.org/rss", "International Crisis Group", reference_script,language="Chinese"):
                 # 解析JSON输出
                 try:
                     data = json.loads(output.strip())
                     if isinstance(data, dict):
-                        if "error" in data:
-                            print(f"❌ 工作流错误: {data['error']}")
-                        elif "final_output" in data:
+                        if "final_output" in data:
                             final_output = data["final_output"]
                             if final_output:
                                 print("✅ 工作流完成！")

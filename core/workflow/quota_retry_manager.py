@@ -266,6 +266,11 @@ class QuotaAwareWorkflow:
         self.http_timeout = 30
         self.max_retries = 3
         self.top_news_count = 5
+        # 新闻时效天数配置（可通过环境变量 NEWS_FRESHNESS_DAYS 配置，默认 10 天）
+        try:
+            self.freshness_days = int(os.getenv("NEWS_FRESHNESS_DAYS", "10"))
+        except Exception:
+            self.freshness_days = 10
     
     def safe_llm_call(self, messages: List[HumanMessage], 
                       operation_name: str = "LLM call") -> Optional[Any]:
