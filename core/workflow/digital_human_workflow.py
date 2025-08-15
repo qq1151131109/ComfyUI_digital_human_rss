@@ -316,28 +316,11 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
             
             target_lang = state.language
             
-            # Only translate if target language is not English
-            if target_lang not in [
-                "English",
-                "Chinese",
-                "Japanese",
-                "German",
-                "French",
-                "Spanish",
-                "Korean",
-                "Arabic",
-                "Russian",
-                "Dutch",
-                "Italian",
-                "Polish",
-                "Portuguese",
-            ]:
-                target_lang = self.language
-                
+            logger.info(f"translate_script: reference_script: {state.reference_script},target_lang: {target_lang},text_to_translate: {text_to_translate}")
             text_to_translate = state.final_output.get("full_broadcast_text", "")
             if not text_to_translate:
                 state.error = "No text to translate"
-                logger.error(f"Translation failed: {state.error}")
+                logger.error(f"translate_script: reference_script: {state.reference_script},target_lang: {target_lang},error: {state.error},text_to_translate: {text_to_translate}")
                 return state
 
             # 简化：节点内最多 3 次重试（非空且不同于原文即接受），其余交由 detect_language 外层重试
@@ -354,11 +337,15 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
                 if translated and translated != text_to_translate:
                     state.final_output["full_broadcast_text"] = translated
                     state.error = None
+                    logger.info(f"translate_script: reference_script: {state.reference_script},target_lang: {target_lang},translated: {translated}")
                     return state
+
+            logger.info(f"translate_script: reference_script: {state.reference_script},target_lang: {target_lang},translated: {translated}")
             # 未成功则不改动文本，交由 detect_language 再触发外层重试
             return state
         except Exception as e:
             state.error = f"Translation failed: {e}"
+            logger.error(f"translate_script: reference_script: {state.reference_script},target_lang: {target_lang},translated: {translated}")
             logger.error(f"Translation failed: {state.error}")
             return state
     
@@ -386,6 +373,7 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
             
             if response is None:
                 state.error = "Language detection LLM call failed, all retries failed"
+                logger.error(f"detect_language: reference_script: {state.reference_script},answer: {answer},target_lang: {target_lang}")
                 logger.error(f"Language detection failed: {state.error}")
                 return state
             
@@ -399,18 +387,22 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
             
             if answer == "Yes":
                 state.error = None  # Clear error
+                logger.info(f"detect_language: reference_script: {state.reference_script},answer: {answer},target_lang: {target_lang}")
                 return state
             else:
                 if state.lang_check_attempts >= 3:
                     state.error = f"Script language detection failed, tried 3 times and still not {target_lang}"
+                    logger.error(f"detect_language: reference_script: {state.reference_script},answer: {answer},target_lang: {target_lang}")
                     logger.error(f"Language detection failed: {state.error}")
                     return state
                 else:
                     state.error = "lang_not_match"  # Mark for retry
+                    logger.error(f"detect_language: reference_script: {state.reference_script},answer: {answer},target_lang: {target_lang}")
                     logger.error(f"Language detection failed: {state.error}")
                     return state
         except Exception as e:
             state.error = f"Language detection failed: {e}"
+            logger.error(f"detect_language: reference_script: {state.reference_script},answer: {answer},target_lang: {target_lang}")
             logger.error(f"Language detection failed: {state.error}")
             return state
     
@@ -432,6 +424,9 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
                 else:
                     state.error = "No broadcast script"
                     logger.error(f"Format final output failed: {state.error}")
+                    logger.error(f"Format final output failed: {state.final_output}, \
+                    reference_script: {state.reference_script}, \
+                    metadata: {state.final_output.get('metadata',{})}")
                     return state
             
             output_with_metadata = {
@@ -447,10 +442,16 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
             }
             
             state.final_output = output_with_metadata
+            logger.info(f"Final output: {state.final_output}, \
+            reference_script: {state.reference_script}, \
+            metadata: {state.final_output.get('metadata',{})}")
             return state
         except Exception as e:
             state.error = f"Output formatting failed: {e}"
             logger.error(f"Format final output failed: {state.error}")
+            logger.error(f"Format final output failed: {state.final_output}, \
+            reference_script: {state.reference_script}, \
+            metadata: {state.final_output.get('metadata',{})}")
             return state
     
     def create_workflow(self):
