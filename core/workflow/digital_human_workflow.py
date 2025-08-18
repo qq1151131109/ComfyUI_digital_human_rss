@@ -316,7 +316,6 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
             
             target_lang = state.language
             
-            logger.info(f"translate_script: reference_script: {state.reference_script},target_lang: {target_lang},text_to_translate: {text_to_translate}")
             text_to_translate = state.final_output.get("full_broadcast_text", "")
             if not text_to_translate:
                 state.error = "No text to translate"
