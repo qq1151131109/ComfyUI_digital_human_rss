@@ -253,16 +253,16 @@ class QuotaAwareWorkflow:
         self.language = language
         self.retry_manager = QuotaRetryManager(retry_config)
         # These properties will be set in subclasses
-        # self.llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0.3)
-        base_url = os.getenv("OPENAI_BASE_URL")
-        api_key = os.getenv("OPENAI_API_KEY")
-        model = os.getenv("OPENAI_MODEL") or "gpt-4o-mini"
-        self.llm = ChatOpenAI(
-            model=model,
-            temperature=0.3,
-            base_url=base_url,
-            api_key=SecretStr(api_key) if api_key else None,
-        )
+        self.llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0.3)
+        #base_url = os.getenv("OPENAI_BASE_URL")
+        #api_key = os.getenv("OPENAI_API_KEY")
+        #model = os.getenv("OPENAI_MODEL") or "gpt-4o-mini"
+        #self.llm = ChatOpenAI(
+        #    model=model,
+        #    temperature=0.3,
+        #    base_url=base_url,
+        #    api_key=SecretStr(api_key) if api_key else None,
+        #)
         self.http_timeout = 30
         self.max_retries = 3
         self.top_news_count = 5
