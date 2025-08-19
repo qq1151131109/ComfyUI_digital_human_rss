@@ -21,7 +21,7 @@ def root():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument('--port', type=int, default=9999, help='服务端口')
+    parser.add_argument('--port', type=int, default=9101, help='服务端口')
     args = parser.parse_args()
     import uvicorn
     print(f"🌟服务启动，端口: {args.port}")

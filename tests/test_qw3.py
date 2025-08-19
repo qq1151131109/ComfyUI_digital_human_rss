@@ -191,4 +191,4 @@ def pressure_test(thread_count=10):
 
 if __name__ == "__main__":
     # run_basic_chat()  # 注释掉单次调用
-    pressure_test(thread_count=1000)  # 10为并发数，可自行调整
+    pressure_test(thread_count=10)  # 10为并发数，可自行调整

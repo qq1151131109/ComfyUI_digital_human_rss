@@ -13,6 +13,7 @@ from core.logger.logger_config import get_logger
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_openai import ChatOpenAI
 from pydantic import SecretStr
+from langchain_google_vertexai import ChatVertexAI
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -253,7 +254,13 @@ class QuotaAwareWorkflow:
         self.language = language
         self.retry_manager = QuotaRetryManager(retry_config)
         # These properties will be set in subclasses
-        self.llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0.3)
+        #self.llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0.3)
+
+        self.llm = ChatVertexAI(
+            model="gemini-2.5-flash",   # 也可以选 gemini-1.5-pro
+            temperature=0.3
+        )
+
         #base_url = os.getenv("OPENAI_BASE_URL")
         #api_key = os.getenv("OPENAI_API_KEY")
         #model = os.getenv("OPENAI_MODEL") or "gpt-4o-mini"
