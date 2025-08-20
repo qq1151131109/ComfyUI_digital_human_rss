@@ -40,6 +40,7 @@ class WorkflowState(BaseModel):
     error: Optional[str] = None
     lang_check_attempts: Optional[int] = 0
     language: str = "English" # Added language parameter
+    polish_attempts: Optional[int] = 0
 
 
 # Define output data structure
@@ -290,16 +291,6 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
                 return state
             
             state.final_output = output.model_dump()
-            # 轻度润色 full_broadcast_text：去重复、修通顺、修明显语病，保持事实与结构不变
-            try:
-                original_text = state.final_output.get("full_broadcast_text", "")
-                if original_text:
-                    polished_text = self._polish_broadcast_text_lightly(original_text, state.language)
-                    if isinstance(polished_text, str) and len(polished_text.strip()) > 0:
-                        state.final_output["full_broadcast_text"] = polished_text.strip()
-            except Exception as e:
-                # 润色失败不阻断主流程，仅记录日志
-                logger.error(f"Polishing broadcast text failed: {e}")
             return state
         except Exception as e:
             logger.error(f"LLM call exception: {e}")
@@ -348,6 +339,59 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
             logger.error(f"Translation failed: {state.error}")
             return state
     
+    def polish_broadcast_text(self, state: WorkflowState) -> WorkflowState:
+        """独立的润色节点：一次模型调用完成润色+长度控制；若英文仍超 260 词，设置重试标记，由外部工作流回跳本节点，最多 3 次；不强制截断，超过次数后直接放行。"""
+        try:
+            if not state.final_output:
+                # 没有可润色内容，直接返回
+                return state
+            original_text = state.final_output.get("full_broadcast_text", "")
+            if not isinstance(original_text, str) or not original_text.strip():
+                return state
+            
+            lang = (state.language or "").strip().lower()
+            has_limit = lang.startswith("english")
+            max_words = self.max_words if has_limit else None
+
+            # 单次模型调用：轻度润色 +（可选）限字
+            combined = self._polish_and_enforce_length(
+                original_text,
+                language_hint=("English" if has_limit else (state.language or "")),
+                max_words=max_words,
+            )
+            if isinstance(combined, str) and combined.strip():
+                state.final_output["full_broadcast_text"] = combined.strip()
+            else:
+                state.final_output["full_broadcast_text"] = original_text
+
+            # 外部循环控制：若英文仍超限，则设置错误标记并累计尝试次数
+            if has_limit:
+                wc = self._count_english_words(state.final_output.get("full_broadcast_text", ""))
+                if wc > (max_words or 10**9):
+                    if state.polish_attempts is None:
+                        state.polish_attempts = 1
+                    else:
+                        state.polish_attempts += 1
+                    if state.polish_attempts < 3:
+                        state.error = "polish_over_limit"
+                        logger.info(f"Polish over limit, attempt {state.polish_attempts}, words={wc}")
+                        return state
+                    else:
+                        # 达到最大尝试次数：不强制截断，直接放行
+                        state.error = None
+                        state.polish_attempts = 0
+                        logger.info(f"Polish max attempts reached, still over {max_words} words; proceeding without truncation")
+                        return state
+
+            # 无限制或已满足限制
+            state.error = None
+            state.polish_attempts = 0
+            return state
+        except Exception as e:
+            logger.error(f"polish_broadcast_text node failed: {e}")
+            # 不影响主流程
+            return state
+
     def detect_language(self, state: WorkflowState) -> WorkflowState:
         """Detect language"""
         try:
@@ -466,6 +510,7 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
         workflow.add_node("analyze_summary", self.analyze_news_summary)
         workflow.add_node("generate_script", self.generate_broadcast_script)
         workflow.add_node("translate_script", self.translate_script)
+        workflow.add_node("polish_script", self.polish_broadcast_text)
         workflow.add_node("detect_language", self.detect_language)
         workflow.add_node("format_output", self.format_final_output)
         
@@ -494,7 +539,25 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
         )
         workflow.add_edge("analyze_summary", "generate_script")
         workflow.add_edge("generate_script", "translate_script")
-        workflow.add_edge("translate_script", "detect_language")
+        workflow.add_edge("translate_script", "polish_script")
+        # 在 polish_script 节点后根据是否超限决定回跳或继续
+        def polish_conditional(state):
+            if state.error is None:
+                return "ok"
+            elif state.error == "polish_over_limit":
+                return "retry"
+            else:
+                return "fail"
+
+        workflow.add_conditional_edges(
+            "polish_script",
+            polish_conditional,
+            {
+                "ok": "detect_language",
+                "retry": "polish_script",
+                "fail": "detect_language",
+            },
+        )
         
         # Conditional edge
         def lang_conditional(state):
@@ -523,44 +586,49 @@ class EnhancedDigitalHumanWorkflow(QuotaAwareWorkflow):
         """Create workflow instance"""
         return self.create_workflow().compile()
 
-    def _polish_broadcast_text_lightly(self, text: str, language: Optional[str] = None) -> str:
-        """
-        使用LLM对播报文案进行“轻度润色”:
-        - 删除明显重复与冗余
-        - 修复不通顺与明显语法错误
-        - 保持事实、数字、专有名词与时间不变
-        - 保持原有段落与结构、语气与风格不变
-        仅返回润色后的纯文本。
-        """
+    def _polish_and_enforce_length(self, text: str, language_hint: str = "English", max_words: Optional[int] = None) -> str:
+        """一次调用同时完成轻度润色与可选的字数控制。若提供 max_words，则要求最终不超过该英文单词数。"""
         if not text:
             return text
-        lang_hint = language or self.language or "English"
+        constraints = (
+            "- If a word limit is provided, the final text MUST have at most the specified number of English words.\n"
+            "- Prefer concise summarization while preserving key facts and structure if needed to meet the limit.\n"
+            if isinstance(max_words, int) and max_words > 0 else
+            ""
+        )
+        limit_header = f"[Word Limit]: {max_words}\n" if isinstance(max_words, int) and max_words > 0 else ""
         prompt = (
             "You are an expert copy editor for news broadcast scripts.\n"
-            "Task: lightly polish the following script to fix obvious grammar errors, remove redundancy, and improve fluency.\n"
+            "Task: lightly polish the script and ensure clarity and fluency while preserving facts, numbers, names, and dates.\n"
             "Strict rules:\n"
             "- Do not change facts, numbers, names, or dates.\n"
-            "- Preserve the original logical structure and the order of segments.\n"
+            "- Preserve the original logical structure and segment order as much as possible.\n"
             "- Keep the original language and tone; do not add commentary.\n"
-            "- Output only the polished text; do not include explanations, metadata, or JSON.\n\n"
-            "Editing guidelines:\n"
-            "- Normalize punctuation according to the target language conventions (sentence-ending punctuation, commas, quotation marks).\n"
-            "- Fix spacing around punctuation; remove extra or missing spaces as appropriate for the language.\n"
-            "- Improve sentence segmentation: split run-on sentences and merge fragments where natural.\n"
-            "- Add reasonable line breaks and paragraphing for readability; keep segment order and headings if any.\n"
-            "- Remove obvious redundancy and repeated sentences.\n\n"
-            f"[Language Hint]: {lang_hint}\n\n"
+            "- Output only the final plain text; do not include explanations, metadata, or JSON.\n"
+            + constraints +
+            "\nEditing guidelines:\n"
+            "- Normalize punctuation and spacing for the target language.\n"
+            "- Fix run-on sentences and fragments.\n"
+            "- Remove redundancy and repeated sentences.\n\n"
+            f"[Language Hint]: {language_hint}\n"
+            + limit_header +
             f"[Text]\n{text}"
         )
-        response = self.safe_llm_call([HumanMessage(content=prompt)], "Broadcast text polishing")
+        response = self.safe_llm_call([HumanMessage(content=prompt)], "Combined polishing with optional length limit")
         if response is None:
             return text
-        polished = str(response.content).strip()
-        # 防止模型返回空或无效内容
-        if not polished:
+        combined = str(response.content).strip()
+        if not combined:
             return text
-        return polished
+        return combined
     
+    def _count_english_words(self, text: str) -> int:
+        """粗略统计英文单词数。"""
+        if not isinstance(text, str) or not text:
+            return 0
+        tokens = re.findall(r"[A-Za-z]+(?:'[A-Za-z]+)?", text)
+        return len(tokens)
+
     def run_workflow(self, rss_url: str, source_name: str, reference_style: Optional[str] = None) -> Dict[str, Any]:
         """运行工作流，先初始化 state,再创建 workflow 实例化并执行"""
         try:
@@ -634,7 +702,7 @@ if __name__ == "__main__":
         
         try:
             #async for output in run_digital_human_workflow_async("https://www.euronews.com/rss", "Euronews", reference_script):
-            async for output in run_digital_human_workflow_async("https://www.crisisgroup.org/rss", "International Crisis Group", reference_script,language="Chinese"):
+            async for output in run_digital_human_workflow_async("https://www.crisisgroup.org/rss", "International Crisis Group", reference_script,language="English"):
                 # 解析JSON输出
                 try:
                     data = json.loads(output.strip())

@@ -273,6 +273,11 @@ class QuotaAwareWorkflow:
         self.http_timeout = 30
         self.max_retries = 3
         self.top_news_count = 5
+        # 文案英文单词数量上限（默认 250，可通过环境变量 MAX_WORDS_LIMIT 配置）
+        try:
+            self.max_words = int(os.getenv("MAX_WORDS_LIMIT", "250"))
+        except Exception:
+            self.max_words = 250
         # 新闻时效天数配置（可通过环境变量 NEWS_FRESHNESS_DAYS 配置，默认 10 天）
         try:
             self.freshness_days = int(os.getenv("NEWS_FRESHNESS_DAYS", "10"))
