@@ -1,5 +1,6 @@
 {
-  "International News": [
+  "news_sources": {
+    "International News": [
     {
       "name": "The Guardian - World News",
       "link": "https://www.theguardian.com/world/rss"
@@ -757,4 +758,5 @@
       "link": "https://www.discovermagazine.com/rss/all"
     }
   ]
+  }
 }

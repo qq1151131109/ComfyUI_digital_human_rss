@@ -43,8 +43,8 @@ The system is built around a **LangGraph-based workflow** (`EnhancedDigitalHuman
 
 ### Multi-Provider LLM Support
 The `QuotaAwareWorkflow` base class provides intelligent LLM provider switching and quota management:
-- **Primary**: Google Vertex AI (ChatVertexAI with gemini-2.5-flash)
-- **Fallback Options**: OpenAI GPT models, Google Generative AI
+- **Primary**: OpenAI GPT models (配置的gpt-5-mini等)
+- **Fallback Options**: Google Generative AI (gemini-2.0-flash-exp), DeepSeek, 千问, OpenRouter
 - **Retry Strategies**: 4 configurable retry profiles (default, conservative, aggressive, quota_exceeded)
 
 ### Reference Script System
