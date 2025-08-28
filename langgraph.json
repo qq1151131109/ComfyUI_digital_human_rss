@@ -1,9 +1,0 @@
-{
-  "dockerfile_lines": [],
-  "graphs": {
-    "langgraph_digital_human_workflow": "./digital_human_workflow.py:app"
-  },
-  "python_version": "3.12",
-  "env": "./.env",
-  "dependencies": ["."]
-} 
